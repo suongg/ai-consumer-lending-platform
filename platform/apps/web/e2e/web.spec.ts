@@ -9,15 +9,21 @@ test("Tìm và so sánh kết quả E8", async ({ page }) => {
     .getByText("HC-100992", { exact: true })
     .first()
     .click({ timeout: 25000 });
-  await expect(page.getByText("183.384", { exact: true }).first()).toBeVisible({
+  await expect(
+    page.getByText("183.384.000 ₫", { exact: true }).first(),
+  ).toBeVisible({
     timeout: 20000,
   });
   await page.getByRole("link", { name: "So sánh phương án" }).first().click();
-  await expect(page.getByText("14.321,34", { exact: true }).first()).toBeVisible({
+  await expect(
+    page.getByText("14.321.342 ₫", { exact: true }).first(),
+  ).toBeVisible({
     timeout: 15000,
   });
   await page.reload();
-  await expect(page.getByText("14.321,34", { exact: true }).first()).toBeVisible({
+  await expect(
+    page.getByText("14.321.342 ₫", { exact: true }).first(),
+  ).toBeVisible({
     timeout: 15000,
   });
   await page.request.delete("/api/v1/session");
@@ -47,7 +53,14 @@ for (const [role, ids] of [
         /Đang tải|Đang tính|Không thể xử lý|không có quyền/,
       );
       if (i === 17) await expect(page.locator("tbody tr")).toHaveCount(3);
-      if (i === 8) await expect(page.locator("tbody tr")).toHaveCount(20);
+      if (i === 8) {
+        const rows = page.locator("tbody tr");
+        await expect(rows).toHaveCount(8);
+        const first = await rows.first().innerText();
+        await page.getByRole("button", { name: "Trang tiếp" }).click();
+        await expect(rows.first()).not.toHaveText(first);
+        await expect(rows).toHaveCount(8);
+      }
       expect(errors).toEqual([]);
     }
     await page.request.delete("/api/v1/session");
@@ -97,7 +110,7 @@ test("Form NB01 nhập đủ cột và bỏ qua nhãn đích", async ({ page }) 
       }),
     ),
   });
-  await expect(page.locator("[name=credit]")).toHaveValue("450000");
+  await expect(page.locator("[name=credit]")).toHaveValue("450000000");
   await expect(page.locator('[name="feature:FLAG_OWN_CAR"]')).toHaveValue("Y");
   await expect(page.locator('[name="feature:DAYS_BIRTH"]')).toHaveValue(
     "-13000",
@@ -133,21 +146,43 @@ test("SK_ID_CURR tự điền hồ sơ và dự báo mà không lưu", async ({ 
   await page
     .getByRole("button", { name: "HC-100992" })
     .click({ timeout: 15000 });
-  await expect(page.locator("[name=credit]")).toHaveValue("203760", {
+  await expect(page.locator("[name=credit]")).toHaveValue("203760000", {
     timeout: 20000,
   });
-  await expect(page.locator("[name=income]")).toHaveValue("135000");
+  await expect(page.locator("[name=income]")).toHaveValue("135000000");
   await expect(page.locator("[name=history_id]")).toHaveValue("100992");
   await expect(page.getByText("41,02%", { exact: true })).toBeVisible();
   await expect(page.getByText("24 tháng", { exact: true })).toBeVisible();
   await expect(
-    page.getByText("183.384", { exact: true }).first(),
+    page.getByText("183.384.000 ₫", { exact: true }).first(),
   ).toBeVisible();
-  await page.locator("[name=income]").fill("200000");
+  await page.locator("[name=income]").fill("200000000");
   await expect(page.getByText("41,02%", { exact: true })).toHaveCount(0);
   await search.fill("999999");
   await expect(page.getByText(/Không tìm thấy hồ sơ Cash Loans/)).toBeVisible();
   await expect(page.locator("[name=credit]")).toHaveCount(0);
   expect(writes).toBe(0);
+  await page.request.delete("/api/v1/session");
+});
+
+test("Chuyển mức cấp từ phân tích sang so sánh", async ({ page }) => {
+  await page.request.post("/api/v1/session", { data: { role: "OFFICER" } });
+  await page.goto("/cases/100992/analysis");
+  await page.getByRole("button", { name: "80%", exact: true }).click();
+  await page.getByRole("link", { name: "So sánh mức này" }).click();
+  await expect(
+    page.getByText("163.008.000 ₫", { exact: true }).first(),
+  ).toBeVisible();
+  await page.request.delete("/api/v1/session");
+});
+test("Khoản vay mẫu và báo cáo lũy kế", async ({ page }) => {
+  await page.request.post("/api/v1/session", { data: { role: "MANAGER" } });
+  await page.goto("/loans");
+  await page.getByRole("button", { name: "KV-2068" }).click();
+  await page.getByText("Xem lịch thanh toán").click();
+  await expect(page.getByText("GD-2068-12")).toBeVisible();
+  await page.goto("/reports/profit");
+  await page.getByText("Xem lũy kế").click();
+  await expect(page.getByText("2480 triệu ₫")).toBeVisible();
   await page.request.delete("/api/v1/session");
 });

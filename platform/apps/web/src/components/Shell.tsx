@@ -102,6 +102,17 @@ export function Shell({
               {l}
             </Link>
           ))}
+          <a
+            href={
+              "/demo/index.html#" +
+              ({ 8: "queue", 16: "overview", 17: "report" }[n] ?? n)
+            }
+            target="_blank"
+            rel="noopener"
+          >
+            <Icon name="Layers" />
+            Bản mẫu
+          </a>
           <button
             onClick={async () => {
               await api("/session", { method: "DELETE" });
@@ -121,9 +132,17 @@ export function Shell({
           <div className="top">
             <strong>
               <Icon name="Landmark" />
-              {n === 11 ? "Bàn tư vấn" : "Home Credit"}
+              {n === 11
+                ? "Bàn tư vấn"
+                : n >= 20
+                  ? "Quản trị hệ thống"
+                  : n >= 17
+                    ? "Báo cáo quản trị"
+                    : "Chi nhánh Quận 1"}
             </strong>
-            <span className="demo">Mô phỏng</span>
+            <span className="demo" title="1 đơn vị dữ liệu gốc = 1.000 VND">
+              Mô phỏng
+            </span>
             <span className="date">
               {n === 11
                 ? "Báo giá minh họa"
@@ -138,15 +157,17 @@ export function Shell({
               <p>
                 {sk
                   ? n === 11
-                    ? "Vay tiền mặt · Đơn vị HC_UNIT"
-                    : "Hồ sơ " + sk + " · Đơn vị HC_UNIT"
+                    ? "Vay tiền mặt · Đơn vị VND"
+                    : n === 14
+                      ? "Theo dõi dư nợ và lịch thanh toán · VND"
+                      : "Hồ sơ " + sk + " · Đơn vị VND"
                   : n === 3
                     ? "Tra cứu khách hàng và lịch sử tín dụng."
                     : n === 8
                       ? "Nhận hồ sơ và ghi quyết định thẩm định."
                       : n === 5
                         ? "Theo dõi hồ sơ từ phân tích đến tư vấn."
-                        : "Không gian làm việc · Đơn vị HC_UNIT"}
+                        : "Không gian làm việc · Đơn vị VND"}
               </p>
             </div>
             {sk && (
@@ -189,21 +210,25 @@ export function Shell({
                 )}
               </div>
             )}
+            {n >= 13 && n !== 14 && (
+              <div className="actions">
+                {tabs
+                  .filter((i) => i !== n)
+                  .map((i, j) => (
+                    <Link
+                      className={
+                        "btn " + (j === tabs.length - 2 ? "primary" : "")
+                      }
+                      key={i}
+                      href={path(i)}
+                    >
+                      {title(i)}
+                    </Link>
+                  ))}
+              </div>
+            )}
           </div>
         </header>
-        {n >= 13 && tabs.length > 0 && (
-          <div className="actions tabs">
-            {tabs.map((i) => (
-              <Link
-                className={"btn " + (i === n ? "primary" : "")}
-                key={i}
-                href={path(i, sk)}
-              >
-                {title(i)}
-              </Link>
-            ))}
-          </div>
-        )}
         {children}
         <p className="note">
           Kết quả nghiên cứu đã lưu · Không dùng để cấp tín dụng thực tế.

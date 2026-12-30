@@ -8,6 +8,7 @@ import { Profile } from "./Profile";
 import { Dashboard } from "./Dashboard";
 
 function Login() {
+  const [visible, reveal] = useState(false);
   const [error, fail] = useState(""),
     [busy, set] = useState(false);
   return (
@@ -16,17 +17,14 @@ function Login() {
         <div>
           <Logo />
           <h1>
-            Tín dụng
+            Nền tảng tín dụng
             <br />
             tiêu dùng
           </h1>
           <p>Home Credit · Phân tích và thẩm định hồ sơ</p>
         </div>
-        <Card heading="Truy cập môi trường nghiên cứu">
-          <p>
-            Chọn vai trò thử nghiệm trên máy này. Các thao tác được lưu trong
-            PostgreSQL.
-          </p>
+        <Card heading="Đăng nhập">
+          <p>Chọn vai trò mô phỏng. Thao tác được lưu trên máy này.</p>
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -60,6 +58,28 @@ function Login() {
             }}
           >
             <label>
+              Tài khoản mẫu
+              <input readOnly value="demo@lending.example" />
+            </label>
+            <label>
+              Mật khẩu mẫu
+              <div className="demo-pass">
+                <input
+                  type={visible ? "text" : "password"}
+                  value="demo2026"
+                  readOnly
+                />
+                <button
+                  type="button"
+                  className="btn"
+                  aria-pressed={visible}
+                  onClick={() => reveal(!visible)}
+                >
+                  {visible ? "Ẩn" : "Hiện"}
+                </button>
+              </div>
+            </label>
+            <label>
               Vai trò
               <select name="role">
                 {Object.entries(roles).map(([k, v]) => (
@@ -72,6 +92,7 @@ function Login() {
             <button className="btn primary" disabled={busy}>
               Vào hệ thống
             </button>
+            <a href="/demo/index.html#1">Xem bản mẫu 22 màn hình</a>
             {error && <p role="alert">{error}</p>}
           </form>
         </Card>

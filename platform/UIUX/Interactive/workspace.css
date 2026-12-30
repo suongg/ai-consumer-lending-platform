@@ -135,3 +135,20 @@ nav a svg{flex:none}
 nav a{align-items:center}
 #toast{pointer-events:none}
 #space .actions+.actions{margin-top:12px}
+
+#space .login{background:radial-gradient(circle at 55% 76%,transparent 0 16vw,#ffffff54 16.05vw,transparent 16.18vw 23vw,#ffffff45 23.1vw,transparent 23.2vw),linear-gradient(108deg,#cdf5fd,#a0e9ff 40%,#317ffd)}
+#space .demo-pass{display:flex;gap:6px}
+#space .demo-pass input{min-width:0}
+#space .login h1{font-weight:500;letter-spacing:-.055em}
+#space .track i,.bars .track i{background:#116af8}
+#space .trend{display:flex;width:100%;min-height:50px;gap:16px;align-items:center;justify-content:space-between;text-align:left;border-radius:10px;padding:6px}
+#space .trend progress{min-width:0;width:40%;flex:1;margin:0}
+#space .trend b{min-width:98px;text-align:right}
+#space button.trend:hover{background:#ecf5ff}
+#space .insights{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px}
+#space .insights a,#space .login form a{color:#064fc3;font-weight:600}
+#space details>summary{cursor:pointer;padding:16px 0}
+#space .stats b{overflow-wrap:anywhere;letter-spacing:-.04em;font-size:clamp(18px,1.85vw,30px)}
+#space .pair>.panel{overflow-wrap:anywhere}
+@media(min-width:1050px){#space .pair{grid-template-columns:minmax(0,1.65fr) minmax(340px,1fr)}#space .hero{align-items:center}#space .hero h1{font-weight:500;letter-spacing:-.05em}#space .stats>div{min-height:103px}}
+@media(prefers-reduced-motion:no-preference){#space .panel,#space .stats>div{animation:arrival .24s ease-out both}#space .stats>div:nth-child(2){animation-delay:35ms}#space .stats>div:nth-child(3){animation-delay:70ms}#space .stats>div:nth-child(4){animation-delay:105ms}@keyframes arrival{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}#space .track i{transform-origin:left;animation:growBar .38s ease-out}@keyframes growBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}}

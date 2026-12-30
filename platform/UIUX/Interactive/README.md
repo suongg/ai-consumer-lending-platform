@@ -1,6 +1,6 @@
 # Web tương tác · Tín dụng tiêu dùng
 
-Mở [index.html](index.html) bằng Chrome hoặc Edge. Trang đầu là Tổng quan. Chọn **Tài khoản** để thử đăng nhập bằng các vai trò mẫu. **Tất cả** mở danh mục 22 màn hình. Không cần cài thư viện hay chạy máy chủ.
+Mở [index.html](index.html) bằng Chrome hoặc Edge. Trang đầu là Đăng nhập. Chọn **Tài khoản** để thử đăng nhập bằng các vai trò mẫu. **Tất cả** mở danh mục 22 màn hình. Không cần cài thư viện hay chạy máy chủ.
 
 ## Dùng thử
 

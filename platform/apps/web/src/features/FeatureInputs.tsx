@@ -1,3 +1,4 @@
+import { dong } from "@/lib/currency";
 import { useState } from "react";
 import { useData } from "@/lib/api/useData";
 
@@ -117,7 +118,15 @@ export function FeatureInputs({
                       form.elements.namedItem(
                         data.base[k] || "feature:" + k,
                       ) as HTMLInputElement,
-                      v == null ? "" : String(v),
+                      v == null
+                        ? ""
+                        : String(
+                            ["credit", "income", "goods", "payment"].includes(
+                              data.base[k],
+                            )
+                              ? dong(v)
+                              : v,
+                          ),
                     ] as const;
                   },
                 );

@@ -19,7 +19,7 @@ const card=(name,body)=>`<article class="panel"><h2>${name}</h2>${body}</article
 const pair=(x,y)=>`<section class="pair">${x}${y}</section>`
 const info=list=>`<dl>${chunk(list,2).map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`
 const note=(head,body)=>`<div class="callout"><strong>${head}</strong><p>${body}</p></div>`
-const field=(label,name,value,type='text')=>`<label>${label}<input required name="${name}" type="${type}" value="${escapeText(value)}" ${type==='number'?'min="1" step="1"':''}></label>`
+const field=(label,name,value,type='text')=>`<label>${label}<input required name="${name}" type="${type}" ${name==="demo"||name==="user"?"readonly":""} value="${escapeText(value)}" ${type==='number'?'min="1" step="1"':''}></label>`
 const select=(label,name,values,value)=>`<label>${label}<select name="${name}">${values.map(v=>`<option ${v===value?'selected':''}>${v}</option>`).join('')}</select></label>`
 const numeric=v=>/tiền|rủi ro|thu|thiếu|vốn|trả|dư nợ|triệu|regret|hạn mức|tỷ lệ|số khoản/i.test(v)?'numeric':''
 const tone=v=>/Quá hạn|ngày$|Thiếu dữ liệu|Chậm|Cần theo|khóa/.test(v)?'warning':/Thẩm định|Chờ|Bổ sung/i.test(v)?'reviewing':/Đủ căn|Giữ nguyên|Đã trả|Sẵn sàng|Hoạt động/.test(v)?'good':''
@@ -47,16 +47,17 @@ function shell(body){
  else if(page===11){ kpi[0][1]=state.amount+' triệu ₫';kpi[2][1]=(150-state.amount)+' triệu ₫' }
  if(page===12){kpi[0][1]=kpi[1][1]=String(state.runs).padStart(2,'0');kpi[2][1]=state.status==='Từ chối'?'Không cấp':state.status==='Đã duyệt'||state.feedback?state.amount+' triệu ₫':'Chưa xác nhận';kpi[3][1]=state.feedback||'Chưa ghi nhận'}
  if(page===6&&state.draft.base)kpi[2][1]=money(state.draft.base/1e6)
- space.innerHTML=`<header><div class="top"><strong>${icon('Landmark')} ${a[0]}</strong><span class="demo">Mô phỏng</span><span class="date">${page===11?'Báo giá minh họa':state.role+' · 13/12/2026'}</span></div>
+ space.innerHTML=`<header><div class="top"><strong>${icon('Landmark')} ${a[0]}</strong><span class="demo">Mô phỏng</span><span class="date">${page===11?'Báo giá minh họa':'Đối soát · 13/12/2026'}</span></div>
  <div class="hero"><div><h1>${a[2]}</h1><p>${page===6?'Nguyễn Minh Khang · KH-10826':a[3].replace('Phiên bản 03','Phiên bản '+String(state.runs).padStart(2,'0'))}</p></div><div class="actions">${back?link(back,a[5]):''}${primary?link(primary,a[4],true):page===10?btn('supplement',a[4]):''}</div></div></header>
  <section class="stats">${kpi.map(([key,val],i)=>`<div><span>${icon(['Layers','Wallet','ChartNoAxesCombined','Clock'][i])}${key}</span><b>${val}</b></div>`).join('')}</section>
  ${body}<p class="note">${page===11?a[14]:'Dữ liệu mô phỏng · Thay đổi chỉ lưu đến khi tải lại trang'}</p>`
 }
 function openScreen(){
  $('dialog').close()
- page=Number(Object.keys(urls).find(n=>urls[n]===location.hash.slice(1))||location.hash.slice(1))||16
+ page=Number(Object.keys(urls).find(n=>urls[n]===location.hash.slice(1))||location.hash.slice(1))||1
  if(!screens[page]||page<1)page=16
  a=screens[page]
+ document.body.dataset.screen=page
  dashboard.hidden=![8,16].includes(page)
  space.hidden=!dashboard.hidden
  space.className=page===1||page===11?'private':''
@@ -72,7 +73,7 @@ function openScreen(){
 }
 function login(){
  space.innerHTML=`<div class="login"><div>${logo}<h1>${a[0]}<br>${a[1]}</h1><p>${a[2]}</p></div>
- ${card(a[4],`<p>${a[5]}</p><form id="login">${field(a[6],'user',a[7],'email')}
+ ${card(a[4],`<p>${a[5]}</p><form id="login" autocomplete="off">${field(a[6],'user',a[7],'email')}
  <div class="password">${field('Mật khẩu mẫu','demo','demo2026','password')}${btn('reveal','Hiện')}</div>
  ${select('Vai trò','role',['Quản lý',...a.slice(12,15)],state.role)}
  <p>${a[15]}</p><button class="btn primary">Đăng nhập mô phỏng ${icon('ArrowRight')}</button></form>`)}</div>`

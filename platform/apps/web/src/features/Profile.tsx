@@ -1,3 +1,4 @@
+import { money, dong, original } from "@/lib/currency";
 import { useState } from "react";
 import { Case, api, fmt, pct, label, path } from "@/lib/api/client";
 import { useData } from "@/lib/api/useData";
@@ -118,7 +119,7 @@ function Actions({
                 reason: reason || label(action),
                 amount:
                   action === "propose" || action === "approve"
-                    ? form.get("amount")
+                    ? original(Number(form.get("amount")))
                     : null,
               }),
             });
@@ -133,8 +134,8 @@ function Actions({
         {n === 10 && ops.includes("approve") && (
           <div className="stack">
             {[
-              ["officer", "Theo nhân viên · " + fmt(r.submitted)],
-              ["ai", "Theo AI · " + fmt(r.proposed)],
+              ["officer", "Theo nhân viên · " + money(r.submitted)],
+              ["ai", "Theo AI · " + money(r.proposed)],
               ["custom", "Điều chỉnh số tiền"],
             ].map(([k, t]) => (
               <label className="choice" key={k}>
@@ -153,17 +154,17 @@ function Actions({
         )}
         {(n === 9 || ops.includes("approve")) && (
           <label>
-            {n === 9 ? "Số tiền trình duyệt" : "Số tiền duyệt"} (HC_UNIT)
+            {n === 9 ? "Số tiền trình duyệt" : "Số tiền duyệt"} (VND)
             <input
               key={decision + "-" + choice}
               name="amount"
               type="number"
-              min={n === 9 ? 0 : 0.0001}
-              max={r.principal}
-              step="0.0001"
+              min={n === 9 ? 0 : 1}
+              max={dong(r.principal)}
+              step="1"
               required
               readOnly={n === 10 && decision !== "custom"}
-              defaultValue={(n === 9 ? proposal : approval) ?? ""}
+              defaultValue={dong(n === 9 ? proposal : approval)}
             />
           </label>
         )}
@@ -193,8 +194,8 @@ function Actions({
         )}
         {n === 9 && (
           <Note heading="Căn cứ để chuyển quản lý">
-            Phương án AI đề xuất {fmt(r.proposed)} HC_UNIT. Quản lý sẽ xem xét
-            số tiền và lý do bạn gửi.
+            Phương án AI đề xuất {money(r.proposed)}. Quản lý sẽ xem xét số tiền
+            và lý do bạn gửi.
           </Note>
         )}
         {n === 10 && !r.submitted && (
@@ -255,7 +256,11 @@ function Links({ r }: { r: Case }) {
 
 export function Profile({ n, sk }: { n: number; sk: string }) {
   const [v, reload] = useState(0),
-    [choice, select] = useState<number | null>(null);
+    [choice, select] = useState<number | null>(() => {
+      if (n !== 9 || typeof window === "undefined") return null;
+      const v = new URLSearchParams(location.search).get("rate");
+      return v && ratios.includes(Number(v)) ? Number(v) : null;
+    });
   const { data: r, error } = useData<Case>(
     "/cases/" + encodeURIComponent(sk) + "?v=" + v,
   );
@@ -270,38 +275,45 @@ export function Profile({ n, sk }: { n: number; sk: string }) {
     rate = ratio(r);
   const pick = choice ?? rate;
   const payment = (x: number | null) =>
-    x === null || !d.payment_base ? "—" : fmt((d.payment_base * x) / 100);
+    x === null || !d.payment_base ? "—" : money((d.payment_base * x) / 100);
   const requested = d.requested ?? num(r.principal);
   const gap = (x: string | null) =>
-    x === null ? "—" : fmt(Math.max(0, requested - num(x)));
+    x === null ? "—" : money(Math.max(0, requested - num(x)));
   const stats =
-    n === 11
+    n === 4 || n === 6
       ? [
-          ["Số tiền nhận", fmt(amount)],
-          ["Nhu cầu ban đầu", fmt(requested)],
-          ["Còn thiếu", gap(amount)],
-          ["Kỳ hạn ước tính", fmt(d.term) + " tháng"],
+          ["Mã hồ sơ", r.case_ref],
+          ["Nhu cầu", money(requested)],
+          ["Vốn cơ sở", money(r.principal)],
+          ["Kỳ hạn", fmt(d.term) + " tháng"],
         ]
-      : n === 10
+      : n === 11
         ? [
-            ["AI khuyến nghị", fmt(r.proposed)],
-            ["Nhân viên đề xuất", fmt(r.submitted)],
-            ["Rủi ro gốc", pct(r.pd)],
-            ["Trạng thái", label(r.state)],
+            ["Số tiền nhận", money(amount)],
+            ["Nhu cầu ban đầu", money(requested)],
+            ["Còn thiếu", gap(amount)],
+            ["Kỳ hạn ước tính", fmt(d.term) + " tháng"],
           ]
-        : n === 12
+        : n === 10
           ? [
-              ["Phiên bản hồ sơ", String(r.revision)],
-              ["Số lần xử lý", fmt(r.history.length)],
-              ["Số tiền đã duyệt", fmt(amount)],
-              ["Phản hồi", r.response ? label(r.response) : "Chưa ghi nhận"],
-            ]
-          : [
+              ["AI khuyến nghị", money(r.proposed)],
+              ["Nhân viên đề xuất", money(r.submitted)],
               ["Rủi ro gốc", pct(r.pd)],
-              ["Mức AI đề xuất", fmt(r.proposed)],
-              ["Tỷ lệ trên vốn cơ sở", rate === null ? "—" : rate + "%"],
-              ["Thiếu so với nhu cầu", gap(r.proposed)],
-            ];
+              ["Trạng thái", label(r.state)],
+            ]
+          : n === 12
+            ? [
+                ["Phiên bản hồ sơ", String(r.revision)],
+                ["Số lần xử lý", fmt(r.history.length)],
+                ["Số tiền đã duyệt", money(amount)],
+                ["Phản hồi", r.response ? label(r.response) : "Chưa ghi nhận"],
+              ]
+            : [
+                ["Rủi ro gốc", pct(r.pd)],
+                ["Mức AI đề xuất", money(r.proposed)],
+                ["Tỷ lệ trên vốn cơ sở", rate === null ? "—" : rate + "%"],
+                ["Thiếu so với nhu cầu", gap(r.proposed)],
+              ];
   const commands = (
     <Actions
       key={r.revision}
@@ -312,7 +324,15 @@ export function Profile({ n, sk }: { n: number; sk: string }) {
     />
   );
   const facts = (
-    <Card heading={n === 10 ? "Căn cứ thẩm định" : "Thông tin hồ sơ"}>
+    <Card
+      heading={
+        n === 4
+          ? "Thông tin khách hàng"
+          : n === 10
+            ? "Căn cứ thẩm định"
+            : "Thông tin hồ sơ"
+      }
+    >
       <Info
         list={[
           "Mã hồ sơ",
@@ -320,17 +340,17 @@ export function Profile({ n, sk }: { n: number; sk: string }) {
           "Trạng thái",
           label(r.state),
           "Nhu cầu",
-          fmt(requested),
+          money(requested),
           "Vốn cơ sở",
-          fmt(r.principal),
-          "Thu nhập năm",
-          fmt(d.income),
+          money(r.principal),
+          d.income == null ? "Thu nhập năm (mẫu)" : "Thu nhập năm",
+          money(d.income ?? 140000 + (Number(sk) % 25) * 5000),
           "Kỳ hạn ước tính",
           fmt(d.term) + " tháng",
           "Trả mỗi kỳ gốc",
-          fmt(d.payment_base),
+          money(d.payment_base),
           "Đề xuất nhân viên",
-          fmt(r.submitted),
+          money(r.submitted),
           "Lý do",
           r.note || "—",
           "Căn cứ quyết định",
@@ -343,7 +363,7 @@ export function Profile({ n, sk }: { n: number; sk: string }) {
   const explanation = (
     <Card heading="Căn cứ khuyến nghị">
       <h2>
-        {label(r.action)} · {fmt(r.proposed)}
+        {label(r.action)} · {money(r.proposed)}
       </h2>
       <Note
         heading={
@@ -387,19 +407,40 @@ export function Profile({ n, sk }: { n: number; sk: string }) {
                 ]}
                 items={ratios.map((x, i) => [
                   x ? x + "%" : "Không cấp",
-                  fmt((+r.principal * x) / 100),
+                  money((+r.principal * x) / 100),
                   payment(x),
-                  fmt(d.regrets[i]),
+                  money(d.regrets[i]),
                   x === rate
                     ? "AI đề xuất"
                     : d.regrets[i] == null
                       ? "Thiếu dữ liệu"
                       : "Đủ căn cứ",
                 ])}
-                chosen={ratios.indexOf(rate ?? -1)}
+                chosen={ratios.indexOf(pick ?? -1)}
+                onRow={(i) => select(ratios[i])}
               />
             </Card>
-            {explanation}
+            <div className="stack">
+              {explanation}
+              {choice !== null && (
+                <Card heading={"Đang xem · " + choice + "%"}>
+                  <Info
+                    list={[
+                      "Số tiền",
+                      money((+r.principal * choice) / 100),
+                      "Mỗi kỳ",
+                      payment(choice),
+                    ]}
+                  />
+                  <Link
+                    className="btn primary"
+                    href={path(9, sk) + "?rate=" + choice}
+                  >
+                    So sánh mức này
+                  </Link>
+                </Card>
+              )}
+            </div>
           </>
         ) : n === 9 ? (
           <>
@@ -431,16 +472,16 @@ export function Profile({ n, sk }: { n: number; sk: string }) {
                   ],
                   [
                     "Số tiền",
-                    fmt(r.principal),
-                    fmt(r.proposed),
-                    pick === null ? "—" : fmt((+r.principal * pick) / 100),
+                    money(r.principal),
+                    money(r.proposed),
+                    pick === null ? "—" : money((+r.principal * pick) / 100),
                   ],
                   ["Mỗi tháng", payment(100), payment(rate), payment(pick)],
                   [
                     "Regret tối đa",
-                    fmt(d.regrets?.[6]),
-                    fmt(d.regrets[ratios.indexOf(rate ?? -1)]),
-                    fmt(d.regrets[ratios.indexOf(pick ?? -1)]),
+                    money(d.regrets?.[6]),
+                    money(d.regrets[ratios.indexOf(rate ?? -1)]),
+                    money(d.regrets[ratios.indexOf(pick ?? -1)]),
                   ],
                 ]}
               />
@@ -458,15 +499,19 @@ export function Profile({ n, sk }: { n: number; sk: string }) {
               <Table
                 cols={["Khoản mục", "Ban đầu", "Đề nghị mới"]}
                 items={[
-                  ["Số tiền vay", fmt(r.principal), fmt(amount)],
-                  ["Khoản trả mỗi tháng", fmt(d.payment_base), fmt(r.payment)],
+                  ["Số tiền vay", money(r.principal), money(amount)],
+                  [
+                    "Khoản trả mỗi tháng",
+                    money(d.payment_base),
+                    money(r.payment),
+                  ],
                   ["Lãi suất", "Chưa xác nhận", "Chưa xác nhận"],
                   ["Kỳ hạn", fmt(d.term) + " tháng", fmt(d.term) + " tháng"],
                   ["Còn thiếu", gap(r.principal), gap(amount)],
                 ]}
               />
               <Note heading="Báo giá mô phỏng">
-                Đơn vị HC_UNIT · Chưa phát sinh giao dịch giải ngân.
+                Đơn vị VND · Chưa phát sinh giao dịch giải ngân.
               </Note>
             </Card>
             {commands}
@@ -495,7 +540,27 @@ export function Profile({ n, sk }: { n: number; sk: string }) {
         ) : (
           <>
             {facts}
-            {n === 10 || n === 6 ? commands : explanation}
+            {n === 4 ? (
+              <Card heading="Hoạt động gần đây">
+                <Note heading={label(r.state)}>
+                  {r.case_ref} · {label(r.action)}
+                </Note>
+                <Timeline
+                  events={r.history
+                    .slice(-4)
+                    .map((e) => [
+                      new Date(e.occurred_at).toLocaleDateString("vi-VN"),
+                      label(e.after_ref.split(" / ")[0]),
+                      e.reason,
+                    ])}
+                />
+                <Links r={r} />
+              </Card>
+            ) : n === 10 || n === 6 ? (
+              commands
+            ) : (
+              explanation
+            )}
           </>
         )}
       </div>

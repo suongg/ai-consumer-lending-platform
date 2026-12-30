@@ -1,3 +1,4 @@
+import { money, dong, original } from "@/lib/currency";
 import { useRouter } from "next/navigation";
 import { FeatureInputs } from "./FeatureInputs";
 import { useState, useRef } from "react";
@@ -155,9 +156,9 @@ export function Applications() {
           }
         >
           <p>
-            Nhập mã ẩn danh và số tiền theo đơn vị Home Credit (HC_UNIT). Không
-            dùng tên thật, CCCD hay số tiền VND. CatBoost tự dự báo kỳ hạn từ số
-            tiền đề nghị và khoản trả tháng.
+            Nhập mã ẩn danh và số tiền bằng VND (mô phỏng). Không dùng tên thật,
+            CCCD hay số tiền VND. CatBoost tự dự báo kỳ hạn từ số tiền đề nghị
+            và khoản trả tháng.
           </p>
           <form
             key={current?.sk ?? "manual"}
@@ -194,6 +195,9 @@ export function Applications() {
                 } else
                   body[k] = k === "reference" ? x : x === "" ? null : Number(x);
               }
+              for (const [k] of fields)
+                if (typeof body[k] === "number")
+                  body[k] = original(Number(body[k]));
               body.features = features;
               set(true);
               fail("");
@@ -248,11 +252,11 @@ export function Applications() {
                   <input
                     type="number"
                     name={k}
-                    defaultValue={current?.inputs[k] ?? ""}
+                    defaultValue={dong(current?.inputs[k])}
                     required
-                    min={0.01}
-                    step="any"
-                    max={1e12}
+                    min={10}
+                    step="1"
+                    max={1e15}
                   />
                 </label>
               ))}
@@ -319,7 +323,7 @@ function Results({ result }: { result: RecordData }) {
                   "Khuyến nghị",
                   label(p.action),
                   "Vốn khuyến nghị",
-                  fmt(p.recommended),
+                  money(p.recommended),
                   "Số kịch bản",
                   fmt(p.scenarios),
                   "Nguồn lịch sử",
@@ -339,7 +343,7 @@ function Results({ result }: { result: RecordData }) {
                 ]}
               />
               <Info
-                list={fields.flatMap(([k, t]) => [t, fmt(result.inputs[k])])}
+                list={fields.flatMap(([k, t]) => [t, money(result.inputs[k])])}
               />
             </div>
             <Note
@@ -361,8 +365,8 @@ function Results({ result }: { result: RecordData }) {
                 cols={["Tỷ lệ", "Số tiền", "Regret tối đa", "Độ phủ"]}
                 items={p.alternatives.map((x) => [
                   x.percent + "%",
-                  fmt((result.inputs.credit * x.percent) / 100),
-                  fmt(x.regret),
+                  money((result.inputs.credit * x.percent) / 100),
+                  money(x.regret),
                   x.regret === null ? "Thiếu dữ liệu" : "Đủ so sánh",
                 ])}
               />

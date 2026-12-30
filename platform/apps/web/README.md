@@ -28,7 +28,7 @@ Playwright dùng Chrome trên Windows và Chromium trên các hệ điều hành
 3. Chuyển lại Nhân viên tín dụng để ghi nhận trình bày và phản hồi. Màn hình này chỉ hỗ trợ phương án có số tiền đã duyệt trùng E8, có kỳ hạn và khoản trả. Dữ liệu lưu trong PostgreSQL sau khi tải lại.
 4. Chọn Ban lãnh đạo để xem E1, E3, E7, E8, E9. Chọn Quản trị viên để kiểm tra phiên bản dữ liệu, quyền và tình trạng hệ thống.
 
-Dữ liệu ẩn danh dùng đơn vị gốc HC_UNIT. Để dự báo, chọn Nhân viên tín dụng → Khách hàng → Tạo hồ sơ vay. Chưa có nguồn giao dịch Core, đăng nhập sản xuất hay thao tác kích hoạt mô hình. Báo cáo vận hành tính cả hồ sơ mới. Chỉ số mô hình và lợi nhuận lấy từ notebook tại thời điểm nhập.
+Giao diện hiển thị VND mô phỏng. Để dự báo, chọn Nhân viên tín dụng → Khách hàng → Tạo hồ sơ vay. Chưa có nguồn giao dịch Core, đăng nhập sản xuất hay thao tác kích hoạt mô hình. Báo cáo vận hành tính cả hồ sơ mới. Chỉ số mô hình và lợi nhuận lấy từ notebook tại thời điểm nhập.
 
 ## Luồng thẩm định mô phỏng
 
@@ -38,4 +38,35 @@ Cập nhật PostgreSQL từ thư mục platform bằng `./.venv/Scripts/python.
 2. Đổi vai trò sang quản lý, tìm mã hồ sơ trong hàng đợi và chọn **Nhận duyệt**. Quản lý có thể duyệt, trả về để bổ sung hoặc từ chối.
 3. Nhân viên tín dụng mở hồ sơ đã duyệt, tư vấn và ghi nhận trình bày. Lưu phản hồi đồng ý, từ chối hoặc cân nhắc thêm. Có thể cập nhật phản hồi sau khi khách hàng cân nhắc.
 
-Giá trị dùng đơn vị HC_UNIT. Khoản trả khi điều chỉnh vốn được ước tính theo tỷ lệ vốn. Phản hồi đồng ý chỉ ghi nhận trong mô phỏng, không giải ngân.
+Giao diện dùng quy ước mô phỏng 1 HC_UNIT = 1.000 VND. Nhập và duyệt bằng VND. API, PostgreSQL, JSON NB01 và mô hình giữ thang đo gốc. Các khoản tiền hiển thị làm tròn đến đồng. Khoản trả khi điều chỉnh vốn được ước tính theo tỷ lệ vốn. Phản hồi đồng ý chỉ ghi nhận trong mô phỏng, không giải ngân.
+
+## Đối chiếu giao diện
+
+Từ platform/apps/web, chạy `npm run build` và `npm run start -- --port 3210`. Mở /login để dùng API hoặc /demo/index.html để duyệt các màn hình mẫu. Bản mẫu dùng nguồn trong [UIUX/Interactive](../../UIUX/Interactive/README.md) và giữ trạng thái trong tab. Nút **Bản mẫu** trên thanh điều hướng mở đúng màn tương ứng.
+
+| Màn | Nội dung đối chiếu | Khác biệt của bản kết nối API |
+|---|---|---|
+| S01 | Đăng nhập, hiện mật khẩu, vai trò | Tài khoản minh họa chỉ đọc |
+| S02 | Việc hôm nay, lịch tư vấn | Giờ hẹn mẫu |
+| S03 | Danh sách, tìm kiếm, đặt lại | Mã ẩn danh và tên mô phỏng |
+| S04 | Thông tin và hoạt động | Lịch sử theo hồ sơ thực có |
+| S05 | Bảng hồ sơ, bộ lọc, trạng thái | Phân trang theo API |
+| S06 | Thông tin khoản vay, kiểm tra đầu vào | Tạo mới tại /cases/new, bổ sung theo quyền |
+| S07 | Mức cấp, mức đề xuất, căn cứ | Số tiền tính từ kết quả mô hình |
+| S08 | Hàng đợi, hạn xử lý, ba thẻ thống kê | Hạn minh họa áp dụng trên trang hiện tại |
+| S09 | So sánh và đề xuất | Chuyển mức từ S07 |
+| S10 | Căn cứ và quyết định | Cần nhận duyệt trước khi phê duyệt |
+| S11 | So sánh, phản hồi | Chỉ nhận phản hồi sau khi trình bày |
+| S12 | Dòng thời gian, phiên bản | Dữ liệu đã lưu |
+| S13 | Danh mục vay, lọc và mở chi tiết | Dùng mẫu khi Core trống |
+| S14 | Lịch thanh toán và tiến độ | Lịch mẫu tại /loans/2068 |
+| S15 | Cảnh báo và tra cứu | Dùng mẫu khi Core trống |
+| S16 | Tổng quan, hàng đợi và chỉ số | Quản lý thấy hàng đợi, lãnh đạo xem tổng hợp |
+| S17 | Lợi nhuận ngày, lũy kế, đối soát | Số liệu tuần mẫu |
+| S18 | Độ phủ, cơ cấu và rủi ro | Mục đối chiếu chứa báo cáo NB06 |
+| S19 | Nhóm giải ngân, ngưỡng trễ | Chọn dòng để đổi nhóm |
+| S20 | Tài khoản, lọc và yêu cầu | Yêu cầu mẫu không đổi quyền hệ thống |
+| S21 | Phiên bản, điều kiện phát hành | Không kích hoạt mô hình thật |
+| S22 | Dịch vụ, chi tiết sự cố | Thông tin mô phỏng và trạng thái API tách riêng |
+
+Chạy `npm run test:e2e` với API và PostgreSQL cục bộ. Chạy `npm run test:demo` để kiểm tra 22 màn mẫu ở 360, 768 và 1440 px. Các ảnh kiểm thử được lưu ngoài Git. Để chia sẻ bản trình diễn tĩnh, chỉ triển khai thư mục public/demo sau build. Bản này không có API, mô hình hoặc dữ liệu khách hàng cục bộ.

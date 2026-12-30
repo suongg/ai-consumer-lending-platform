@@ -17,7 +17,7 @@ Cần [home-credit-default-risk.zip](https://www.kaggle.com/competitions/home-cr
 ./.venv/Scripts/python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 ~~~
 
-Mở terminal khác tại platform và chạy npm --prefix apps/web run dev. Chọn Nhân viên tín dụng → Khách hàng → Tạo hồ sơ vay. Dùng mã ẩn danh. Số tiền theo HC_UNIT. POST /api/v1/applications trả về workflow_id để mở hồ sơ trong danh mục chung. POST cần Idempotency-Key UUID.
+Mở terminal khác tại platform và chạy npm --prefix apps/web run dev. Chọn Nhân viên tín dụng → Khách hàng → Tạo hồ sơ vay. Dùng mã ẩn danh. Số tiền trên web dùng VND mô phỏng. POST /api/v1/applications trả về workflow_id để mở hồ sơ trong danh mục chung. POST cần Idempotency-Key UUID.
 
 ## Phạm vi nghiên cứu
 
@@ -52,4 +52,4 @@ Cập nhật PostgreSQL từ thư mục platform bằng `./.venv/Scripts/python.
 2. Đổi vai trò sang quản lý, tìm mã hồ sơ trong hàng đợi và chọn **Nhận duyệt**. Quản lý có thể duyệt, trả về để bổ sung hoặc từ chối.
 3. Nhân viên tín dụng mở hồ sơ đã duyệt, tư vấn và ghi nhận trình bày. Lưu phản hồi đồng ý, từ chối hoặc cân nhắc thêm. Có thể cập nhật phản hồi sau khi khách hàng cân nhắc.
 
-Giá trị dùng đơn vị HC_UNIT. Khoản trả khi điều chỉnh vốn được ước tính theo tỷ lệ vốn. Phản hồi đồng ý chỉ ghi nhận trong mô phỏng, không giải ngân.
+Giao diện dùng quy ước mô phỏng 1 HC_UNIT = 1.000 VND. Nhập và duyệt bằng VND. API, PostgreSQL, JSON NB01 và mô hình giữ thang đo gốc. Các khoản tiền hiển thị làm tròn đến đồng. Khoản trả khi điều chỉnh vốn được ước tính theo tỷ lệ vốn. Phản hồi đồng ý chỉ ghi nhận trong mô phỏng, không giải ngân.

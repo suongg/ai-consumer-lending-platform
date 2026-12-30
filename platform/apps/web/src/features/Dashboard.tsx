@@ -1,3 +1,7 @@
+import { Illustration } from "./Illustration";
+import { useUser } from "@/components/Session";
+import { Directory } from "./Directory";
+import { money } from "@/lib/currency";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { fmt, path, label, pct } from "@/lib/api/client";
@@ -69,9 +73,9 @@ function Reports({ n }: { n: number }) {
                 .map((x) => [
                   x["Mức thay đổi PD áp dụng (%)"] + "%",
                   fmt(x["Số hồ sơ"]),
-                  fmt(x["Hợp đồng gốc"]),
-                  fmt(x["Sau khuyến nghị"]),
-                  fmt(x["Chênh lệch"]),
+                  money(x["Hợp đồng gốc"]),
+                  money(x["Sau khuyến nghị"]),
+                  money(x["Chênh lệch"]),
                 ])}
             />
             <p>Ước tính theo kịch bản. Chưa có dòng tiền thực thu.</p>
@@ -109,6 +113,21 @@ function Reports({ n }: { n: number }) {
                 ])}
             />
             <h3>Độ phủ · E3</h3>
+            <div className="coverage">
+              {coverage.map((x, i) => (
+                <div key={i} className="trend">
+                  {label(x.action)}
+                  <progress
+                    value={Number(x.n_support)}
+                    max={Math.max(
+                      1,
+                      ...coverage.map((y) => Number(y.n_support)),
+                    )}
+                  />
+                  <b>{fmt(x.n_support)}</b>
+                </div>
+              ))}
+            </div>
             <Table
               cols={["Phương án", "Tập", "Có hỗ trợ", "Đối chiếu", "Đã chọn"]}
               items={coverage
@@ -203,11 +222,12 @@ function Core({ n, sk }: Page) {
   );
   if (!data) return <p role="status">{error || "Đang kiểm tra…"}</p>;
   if (!data.items.length)
-    return (
-      <Note heading="Chưa có dữ liệu Core">
-        Không có {n === 15 ? "cảnh báo" : "khoản vay"} tương ứng trong
-        PostgreSQL. Bộ replay không chứa lịch giải ngân hoặc thu nợ.
+    return n === 14 && sk !== "2068" ? (
+      <Note heading="Chưa có lịch thực tế">
+        <a href="/loans/2068">Xem lịch mô phỏng KV-2068</a>
       </Note>
+    ) : (
+      <Illustration n={n} />
     );
   return (
     <>
@@ -223,9 +243,9 @@ function Core({ n, sk }: Page) {
           ]}
           items={data.items.map((x) => [
             x.core_ref,
-            fmt(x.principal),
-            x.unit,
-            fmt(x.outstanding),
+            money(x.principal),
+            "VND",
+            money(x.outstanding),
             fmt(x.dpd),
             x.status,
           ])}
@@ -243,8 +263,8 @@ function Core({ n, sk }: Page) {
               cols={["Ngày hạn", "Gốc", "Lãi"]}
               items={data.schedule.map((x) => [
                 x.due_on,
-                fmt(x.due_principal),
-                fmt(x.due_interest),
+                money(x.due_principal),
+                money(x.due_interest),
               ])}
             />
           ) : (
@@ -256,6 +276,31 @@ function Core({ n, sk }: Page) {
   );
 }
 export function Dashboard({ n, sk }: Page) {
+  const user = useUser();
+  if (n === 16 && user.role === "MANAGER")
+    return (
+      <>
+        <Directory n={8} overview />
+        <details>
+          <summary>Phân bố khuyến nghị toàn chi nhánh</summary>
+          <Reports n={16} />
+        </details>
+      </>
+    );
+  if ([17, 18, 19, 20, 21, 22].includes(n))
+    return (
+      <>
+        <Illustration n={n} />
+        <details>
+          <summary>
+            {n >= 20
+              ? "Dữ liệu hệ thống cục bộ"
+              : "Đối chiếu với dữ liệu notebook và hồ sơ đã lưu"}
+          </summary>
+          {n >= 20 ? <System n={n} /> : <Reports n={n} />}
+        </details>
+      </>
+    );
   return n >= 20 ? (
     <System n={n} />
   ) : n >= 16 ? (
