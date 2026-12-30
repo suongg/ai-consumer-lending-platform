@@ -43,7 +43,7 @@ function Login() {
                 const next =
                   new URLSearchParams(location.search).get("next") || "";
                 location.replace(
-                  /^\/(customers|cases|reviews|runs)\/\d{6}(\/\w+)?$/.test(
+                  /^\/(customers|cases|reviews|runs)\/\d{6,10}(\/\w+)?$/.test(
                     next,
                   ) && ["MANAGER", "OFFICER"].includes(role)
                     ? next

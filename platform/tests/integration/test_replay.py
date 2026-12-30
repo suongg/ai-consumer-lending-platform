@@ -99,7 +99,9 @@ class TestReplay(unittest.TestCase):
                         [{"id": 100992, "split": "test"}],
                     )
                     record = c.get("applications/catalog/100992").json()
-                    self.assertIsNone(c.get("applications/catalog/155054").json()["prediction"])
+                    self.assertIsNone(
+                        c.get("applications/catalog/155054").json()["prediction"]
+                    )
                     self.assertEqual(len(record["columns"]), 198)
                     self.assertNotIn("TARGET", record["columns"])
                     self.assertEqual(record["inputs"]["credit"], 203760)
@@ -122,6 +124,56 @@ class TestReplay(unittest.TestCase):
 
                     r = submit()
                     self.assertEqual(r.status_code, 201, r.text)
+                    sk = r.json()["workflow_id"]
+                    case = f"cases/{sk}"
+                    self.assertEqual(
+                        c.get("cases", params={"q": payload["reference"]}).json()[
+                            "items"
+                        ][0]["sk_id_curr"],
+                        sk,
+                    )
+
+                    def act(op, amount=None, status=200):
+                        before = c.get(case).json()
+                        response = c.post(
+                            case + "/commands",
+                            json={"action": op, "amount": amount, "reason": "test"},
+                            headers={
+                                "Idempotency-Key": str(uuid4()),
+                                "If-Match": str(before["revision"]),
+                            },
+                        )
+                        self.assertEqual(response.status_code, status, response.text)
+
+                    def role(name):
+                        c.post("session", json={"role": name})
+
+                    act("propose", 400000)
+                    act("approve", status=403)
+                    role("MANAGER")
+                    self.assertEqual(
+                        c.get("reviews", params={"q": payload["reference"]}).json()[
+                            "items"
+                        ][0]["sk_id_curr"],
+                        sk,
+                    )
+                    act("claim")
+                    act("return")
+                    role("OFFICER")
+                    act("propose", 400000)
+                    role("MANAGER")
+                    act("claim")
+                    act("approve", 500000, 422)
+                    act("approve", 360000)
+                    role("OFFICER")
+                    act("present")
+                    act("later")
+                    act("accept")
+                    act("refuse", status=403)
+                    final = c.get(case + "/history").json()
+                    self.assertEqual(final["state"], "ACCEPTED")
+                    self.assertEqual(final["response"], "ACCEPTED")
+                    self.assertEqual(float(final["payment"]), 18000)
                     prediction = r.json()["prediction"]
                     self.assertAlmostEqual(prediction["pd"], 0.11607699, places=6)
                     self.assertGreater(prediction["term"]["term_point"], 0)

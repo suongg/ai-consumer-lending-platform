@@ -23,7 +23,7 @@ export function Totals({ report, split }: { report: Report; split: string }) {
   return (
     <Stats
       values={[
-        ["Tổng mẫu · " + split.toUpperCase(), sum("")],
+        ["Tổng hồ sơ", sum("")],
         ["Giữ nguyên", sum("KEEP")],
         ["Giảm vốn", sum("REDUCE")],
         ["Cần thẩm định", sum("REVIEW")],
@@ -32,7 +32,7 @@ export function Totals({ report, split }: { report: Report; split: string }) {
   );
 }
 function Reports({ n }: { n: number }) {
-  const [split, set] = useState("test");
+  const split: string = "all";
   const { data: r, error } = useData<Report>(path(n));
   if (!r) return <p role="status">{error || "Đang tính chỉ số…"}</p>;
   const rows = r.counts.filter((x) => split === "all" || x.split === split);
@@ -43,21 +43,12 @@ function Reports({ n }: { n: number }) {
       <Totals report={r} split={split} />
       <Card
         heading={
-          "Nguồn NB06 · Nhập ngày " +
-          new Date(r.imported_at).toLocaleDateString("vi-VN")
+          n === 16 || n === 19
+            ? "Danh mục hồ sơ mô phỏng"
+            : "Nguồn NB06 · Nhập ngày " +
+              new Date(r.imported_at).toLocaleDateString("vi-VN")
         }
       >
-        <div className="actions">
-          {["test", "dev", "all"].map((s) => (
-            <button
-              key={s}
-              className={"btn " + (split === s ? "primary" : "")}
-              onClick={() => set(s)}
-            >
-              {s === "all" ? "Toàn bộ" : s.toUpperCase()}
-            </button>
-          ))}
-        </div>
         {n === 17 ? (
           <>
             <h3>Lợi nhuận kỳ vọng · E9</h3>
@@ -133,13 +124,11 @@ function Reports({ n }: { n: number }) {
           </>
         ) : (
           <>
-            <h3>Phân bố khuyến nghị · E8</h3>
+            <h3>Phân bố khuyến nghị</h3>
             {n === 16 ? (
               rows.map((c) => (
                 <div className="dist" key={c.action + c.split}>
-                  <strong>
-                    {c.split.toUpperCase()} · {label(c.action)}
-                  </strong>
+                  <strong>{label(c.action)}</strong>
                   <progress value={c.n} max={sum} />
                   <span>
                     {fmt(c.n)} · {pct(c.n / sum)}
@@ -148,10 +137,9 @@ function Reports({ n }: { n: number }) {
               ))
             ) : (
               <Table
-                cols={["Nhóm", "Tập", "Số hồ sơ", "Tỷ lệ trong mẫu"]}
+                cols={["Nhóm", "Số hồ sơ", "Tỷ lệ"]}
                 items={rows.map((c) => [
                   label(c.action),
-                  c.split,
                   fmt(c.n),
                   pct(c.n / sum),
                 ])}

@@ -1,4 +1,4 @@
-"""Local replay API. URL identifiers are the notebook SK_ID_CURR."""
+"""Shared workflow API for notebook and new AI cases."""
 
 import hashlib
 import json
@@ -18,6 +18,7 @@ router = APIRouter(prefix="/api/v1")
 Role = Literal["OFFICER", "MANAGER", "EXECUTIVE", "ADMIN"]
 
 
+# Function scope commits writes before the client can follow a redirect.
 def transaction():
     with build_engine().begin() as db:
         yield db
@@ -39,7 +40,7 @@ class Login(BaseModel):
 def login(
     body: Login,
     response: Response,
-    db=Depends(transaction),
+    db=Depends(transaction, scope="function"),
     hc: UUID | None = Cookie(None),
 ):
     session = one(
@@ -64,14 +65,18 @@ def login(
 
 
 @router.delete("/session")
-def logout(response: Response, db=Depends(transaction), hc: UUID | None = Cookie(None)):
+def logout(
+    response: Response,
+    db=Depends(transaction, scope="function"),
+    hc: UUID | None = Cookie(None),
+):
     db.execute(text("DELETE FROM web_session WHERE token=:old"), {"old": hc})
     response.delete_cookie("hc")
     return {"ok": True}
 
 
 @router.get("/me")
-def me(hc: UUID | None = Cookie(None), db=Depends(transaction)):
+def me(hc: UUID | None = Cookie(None), db=Depends(transaction, scope="function")):
     user = one(
         db,
         """SELECT s.id,s.subject,s.display_name,m.role,m.branch_id,b.name,m.unit
@@ -92,45 +97,63 @@ def allow(user, *roles):
         )
 
 
-COLUMNS = """r.sk_id_curr,r.split,r.action,r.principal::text,r.proposed::text,r.pd,
+COLUMNS = """r.sk_id_curr,c.case_ref,r.source,r.action,r.principal::text,r.proposed::text,r.pd,
            c.state,c.revision,c.updated_at,t.status AS task"""
-SOURCE = """ FROM replay_record r JOIN loan_case c ON c.id=r.case_id
+SOURCE = """ FROM operational_record r JOIN loan_case c ON c.id=r.case_id
  LEFT JOIN review_task t ON t.case_id=c.id AND t.status IN ('OPEN','CLAIMED') """
+
+
+@router.get("/portfolio")
+def portfolio(user=Depends(me), db=Depends(transaction, scope="function")):
+    allow(user, "OFFICER", "MANAGER", "EXECUTIVE")
+    return dict(
+        one(
+            db,
+            """SELECT count(*) AS total,count(*) FILTER(WHERE state='IN_REVIEW') AS waiting,
+        count(*) FILTER(WHERE state='NEEDS_INFO') AS returned,
+        count(*) FILTER(WHERE state='APPROVED') AS approved,
+        count(*) FILTER(WHERE state='OFFERED') AS offered,
+        count(*) FILTER(WHERE state='ACCEPTED') AS accepted
+        FROM loan_case WHERE branch_id=:branch""",
+            branch=user["branch_id"],
+        )
+    )
 
 
 @router.get("/work")
 @router.get("/cases")
 @router.get("/customers")
 def directory(
-    split: Literal["dev", "test", "all"] = "all",
-    q: str = Query("", pattern=r"^\d{0,6}$"),
+    q: str = Query("", pattern=r"^[A-Za-z0-9_-]{0,44}$"),
     action: str = "",
     state: str = "",
-    cursor: int = Query(0, ge=0, le=999999),
+    cursor: int = Query(0, ge=0, le=2147483647),
     limit: int = Query(20, ge=1, le=100),
     user=Depends(me),
-    db=Depends(transaction),
+    db=Depends(transaction, scope="function"),
 ):
     allow(user, "OFFICER", "MANAGER")
-    where = " WHERE c.branch_id=:branch AND r.sk_id_curr>:cursor"
+    q = q.upper().removeprefix("HC-")
+    where = " WHERE c.branch_id=:branch"
+    if cursor:
+        where += " AND r.sk_id_curr<:cursor"
     if q:
-        where += " AND r.sk_id_curr BETWEEN :low AND :high"
+        where += " AND ((r.sk_id_curr>=1000000 AND strpos(upper(c.case_ref),upper(:q))>0) OR r.sk_id_curr=:id OR (r.sk_id_curr<1000000 AND r.sk_id_curr BETWEEN :low AND :high))"
     if action:
         where += " AND r.action=:action"
     if state:
         where += " AND c.state=:state"
-    if split != "all":
-        where += " AND r.split=:split"
     result = rows(
         db,
-        "SELECT " + COLUMNS + SOURCE + where + " ORDER BY r.sk_id_curr LIMIT :n",
+        "SELECT " + COLUMNS + SOURCE + where + " ORDER BY r.sk_id_curr DESC LIMIT :n",
         branch=user["branch_id"],
         cursor=cursor,
-        low=int(q.ljust(6, "0")),
-        high=int(q.ljust(6, "9")),
+        q=q,
+        low=int(q.ljust(6, "0")) if q.isdigit() and len(q) <= 6 else -1,
+        high=int(q.ljust(6, "9")) if q.isdigit() and len(q) <= 6 else -1,
+        id=int(q) if q.isdigit() and len(q) < 10 else -1,
         action=action,
         state=state,
-        split=split,
         n=limit + 1,
     )
     return {
@@ -142,16 +165,25 @@ def directory(
 
 @router.get("/reviews")
 def reviews(
-    cursor: int = Query(0, ge=0, le=999999),
+    cursor: int = Query(0, ge=0, le=2147483647),
     limit: int = Query(20, ge=1, le=100),
-    q: str = Query("", pattern=r"^\d{0,6}$"),
-    split: Literal["dev", "test", "all"] = "all",
+    q: str = Query("", pattern=r"^[A-Za-z0-9_-]{0,44}$"),
     action: str = "",
     user=Depends(me),
-    db=Depends(transaction),
+    db=Depends(transaction, scope="function"),
 ):
     allow(user, "MANAGER")
-    return directory(split, q, action, "IN_REVIEW", cursor, limit, user, db)
+    return directory(q, action, "IN_REVIEW", cursor, limit, user, db)
+
+
+def estimated_payment(row):
+    if row.quoted is not None:
+        return row.quoted
+    if not row.amount or not row.detail.get("payment_base"):
+        return None
+    return (
+        Decimal(str(row.detail["payment_base"])) * row.amount / Decimal(row.principal)
+    ).quantize(Decimal("0.0001"))
 
 
 def actions(row, user):
@@ -160,14 +192,14 @@ def actions(row, user):
             return ["draft", "propose"]
         if (
             row.state == "APPROVED"
-            and row.proposed
-            and row.amount == Decimal(row.proposed)
-            and row.detail["payment_final"]
+            and row.amount
+            and estimated_payment(row)
+            and estimated_payment(row) > 0
             and row.detail["term"]
         ):
             return ["present"]
         if row.state == "OFFERED":
-            return ["accept", "refuse"]
+            return ["accept", "later", "refuse"]
     elif row.state == "IN_REVIEW":
         if row.task == "OPEN":
             return ["claim"]
@@ -181,7 +213,7 @@ def record(db, user, sk, lock=False):
     if lock:
         one(
             db,
-            """SELECT c.id FROM loan_case c JOIN replay_record r ON r.case_id=c.id
+            """SELECT c.id FROM loan_case c JOIN operational_record r ON r.case_id=c.id
             WHERE r.sk_id_curr=:sk AND c.branch_id=:branch FOR UPDATE OF c""",
             sk=sk,
             branch=user["branch_id"],
@@ -191,7 +223,7 @@ def record(db, user, sk, lock=False):
         "SELECT "
         + COLUMNS
         + """,r.detail,r.case_id,r.run_id,t.id AS task_id,t.assignee_id,
-          p.id AS proposal_id,p.maker_id,p.amount,p.reason,d.payload->>'note' AS note,
+          p.id AS proposal_id,p.maker_id,p.amount AS submitted,coalesce(dec.amount,p.amount) AS amount,p.reason,qt.payment AS quoted,resp.result AS response,d.payload->>'note' AS note,
           dec.id AS decision_id,o.id AS offer_id,dec.basis,dec.outcome
           """
         + SOURCE
@@ -199,7 +231,7 @@ def record(db, user, sk, lock=False):
           LEFT JOIN case_draft d ON d.case_id=c.id
           LEFT JOIN proposal p ON p.id=(d.payload->>'proposal')::uuid
           LEFT JOIN decision dec ON dec.proposal_id=p.id
-          LEFT JOIN quote qt ON qt.decision_id=dec.id LEFT JOIN offer o ON o.quote_id=qt.id
+          LEFT JOIN quote qt ON qt.decision_id=dec.id LEFT JOIN offer o ON o.quote_id=qt.id LEFT JOIN response resp ON resp.offer_id=o.id
           WHERE r.sk_id_curr=:sk AND c.branch_id=:branch""",
         sk=sk,
         branch=user["branch_id"],
@@ -214,7 +246,7 @@ def record(db, user, sk, lock=False):
 @router.get("/reviews/{sk}")
 @router.get("/runs/{sk}")
 @router.get("/cases/{sk}/history")
-def detail(sk: int, user=Depends(me), db=Depends(transaction)):
+def detail(sk: int, user=Depends(me), db=Depends(transaction, scope="function")):
     r = record(db, user, sk)
     history = rows(
         db,
@@ -227,6 +259,7 @@ def detail(sk: int, user=Depends(me), db=Depends(transaction)):
         "amount": str(r.amount) if r.amount is not None else None,
         "unit": "HC_UNIT",
         "allowed_actions": actions(r, user),
+        "payment": estimated_payment(r),
         "history": history,
     }
 
@@ -235,14 +268,23 @@ def detail(sk: int, user=Depends(me), db=Depends(transaction)):
 def report(
     kind: Literal["operations", "profit", "ai", "cohorts", "summary"],
     user=Depends(me),
-    db=Depends(transaction),
+    db=Depends(transaction, scope="function"),
 ):
     if kind != "summary":
         allow(user, "MANAGER", "EXECUTIVE")
-    counts = rows(
-        db,
-        """SELECT split,action,count(*) AS n FROM replay_record GROUP BY split,action ORDER BY split,action""",
-    )
+    if kind in ("operations", "cohorts", "summary"):
+        counts = rows(
+            db,
+            """SELECT 'all' AS split,r.action,count(*) AS n
+            FROM operational_record r JOIN loan_case c ON c.id=r.case_id
+            WHERE c.branch_id=:branch GROUP BY r.action ORDER BY r.action""",
+            branch=user["branch_id"],
+        )
+    else:
+        counts = rows(
+            db,
+            """SELECT split,action,count(*) AS n FROM replay_record GROUP BY split,action ORDER BY split,action""",
+        )
     source = one(db, "SELECT imported_at,reports FROM replay_import")
     if not source:
         raise HTTPException(503, "Chưa nạp dữ liệu.")
@@ -264,7 +306,7 @@ def report(
 def admin(
     kind: Literal["access", "releases", "health"],
     user=Depends(me),
-    db=Depends(transaction),
+    db=Depends(transaction, scope="function"),
 ):
     allow(user, "ADMIN")
     if kind == "access":
@@ -291,7 +333,7 @@ def admin(
 SERVICING = """
     FROM loan l JOIN offer o ON l.offer_id=o.id
     JOIN quote q ON o.quote_id=q.id JOIN decision d ON d.id=q.decision_id
-    JOIN replay_record r ON r.run_id=d.run_id JOIN loan_case c ON r.case_id=c.id
+    JOIN operational_record r ON r.run_id=d.run_id JOIN loan_case c ON r.case_id=c.id
     LEFT JOIN LATERAL (SELECT outstanding,dpd,as_of FROM latest_loan_snapshot
       WHERE loan_id=l.id ORDER BY as_of DESC LIMIT 1) snap ON true
 """
@@ -299,7 +341,9 @@ SERVICING = """
 
 @router.get("/loans")
 @router.get("/loans/{sk}")
-def loans(sk: int | None = None, user=Depends(me), db=Depends(transaction)):
+def loans(
+    sk: int | None = None, user=Depends(me), db=Depends(transaction, scope="function")
+):
     allow(user, "MANAGER", "EXECUTIVE", "OFFICER")
     items = rows(
         db,
@@ -322,7 +366,7 @@ def loans(sk: int | None = None, user=Depends(me), db=Depends(transaction)):
 
 
 @router.get("/alerts")
-def alerts(user=Depends(me), db=Depends(transaction)):
+def alerts(user=Depends(me), db=Depends(transaction, scope="function")):
     allow(user, "MANAGER", "EXECUTIVE", "OFFICER")
     return {
         "items": rows(
@@ -348,6 +392,7 @@ class Command(BaseModel):
         "decline",
         "return",
         "present",
+        "later",
         "accept",
         "refuse",
     ]
@@ -362,7 +407,7 @@ def mutate(
     if_match: int = Header(ge=1),
     idempotency_key: UUID = Header(),
     user=Depends(me),
-    db=Depends(transaction),
+    db=Depends(transaction, scope="function"),
 ):
     r = record(db, user, sk, True)
     op = body.action
@@ -403,6 +448,13 @@ def mutate(
         return db.execute(text(sql), {**params, **extra})
 
     state = r.state
+    params.update(
+        source=r.source,
+        policy="NB06" if r.source == "REPLAY" else "NB02-NB04",
+        quote_source="SIMULATED"
+        if r.source == "INFERENCE" or not r.proposed or Decimal(r.proposed) != r.amount
+        else "REPLAY",
+    )
     if op in ("draft", "propose"):
         payload = {"note": body.reason}
         if op == "propose":
@@ -434,11 +486,14 @@ def mutate(
         state = {"approve": "APPROVED", "decline": "DECLINED", "return": "NEEDS_INFO"}[
             op
         ]
+        approved = body.amount if body.amount is not None else r.amount
+        if op == "approve" and (not approved or approved > Decimal(r.principal)):
+            raise HTTPException(422, "Số tiền duyệt phải dương và không vượt vốn gốc.")
         execute(
             """INSERT INTO decision(task_id,run_id,proposal_id,maker_id,checker_id,outcome,amount,unit,basis,source,policy_version)
-            VALUES (:task,:run,:proposal,:maker,:staff,:state,:amount,'HC_UNIT',:reason,'REPLAY','NB06')""",
+            VALUES (:task,:run,:proposal,:maker,:staff,:state,:amount,'HC_UNIT',:reason,:source,:policy)""",
             state=state,
-            amount=r.amount if op == "approve" else 0,
+            amount=approved if op == "approve" else 0,
         )
         execute(
             "UPDATE review_task SET status='CLOSED',updated_at=now() WHERE id=:task"
@@ -447,13 +502,15 @@ def mutate(
         state = "OFFERED"
         execute(
             """WITH q AS (INSERT INTO quote(decision_id,source,amount,unit,periods,cycle,interest_type,payment)
-            VALUES (:decision,'REPLAY',:amount,'HC_UNIT',:periods,'UNKNOWN','UNKNOWN',:payment) RETURNING *)
+            VALUES (:decision,:quote_source,:amount,'HC_UNIT',:periods,'UNKNOWN','UNKNOWN',:payment) RETURNING *)
             INSERT INTO offer(quote_id,presenter_id,presented_at,status,snapshot)
             SELECT id,:staff,now(),'OFFERED',to_jsonb(q) FROM q""",
             amount=r.amount,
             periods=r.detail["term"],
-            payment=r.detail["payment_final"],
+            payment=estimated_payment(r),
         )
+    elif op == "later":
+        state = "OFFERED"
     else:
         state = "ACCEPTED" if op == "accept" else "REFUSED"
         execute("INSERT INTO response VALUES (:offer,:state,:staff,now())", state=state)

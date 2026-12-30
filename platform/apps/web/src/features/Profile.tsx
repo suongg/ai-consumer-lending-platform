@@ -3,19 +3,33 @@ import { Case, api, fmt, pct, label, path } from "@/lib/api/client";
 import { useData } from "@/lib/api/useData";
 import { Card, Info, Table, Note, Timeline } from "@/components/UI";
 import { Stats } from "@/components/Shell";
+import { useUser } from "@/components/Session";
 import Link from "next/link";
 
-function Commands({
+const ratios = [0, 50, 60, 70, 80, 90, 100];
+const accepted = (r: Case) =>
+  ["APPROVED", "OFFERED", "ACCEPTED", "REFUSED"].includes(r.state);
+const ratio = (r: Case) =>
+  r.proposed === null
+    ? null
+    : Math.round((100 * Number(r.proposed)) / Number(r.principal));
+const num = (x: string | number | null) => Number(x);
+function Actions({
   r,
-  refresh,
   n,
+  refresh,
+  choice,
 }: {
   r: Case;
-  refresh: () => void;
   n: number;
+  refresh: () => void;
+  choice: number | null;
 }) {
   const [busy, set] = useState(false),
-    [error, fail] = useState("");
+    [error, fail] = useState(""),
+    [decision, decide] = useState("officer");
+  const sk = String(r.sk_id_curr),
+    user = useUser();
   const ops = r.allowed_actions.filter((op) =>
     n === 6
       ? op === "draft"
@@ -23,21 +37,59 @@ function Commands({
         ? op === "propose"
         : n === 10
           ? ["claim", "return", "approve", "decline"].includes(op)
-          : ["present", "accept", "refuse"].includes(op),
+          : ["present", "accept", "later", "refuse"].includes(op),
   );
+  const proposal =
+    choice === null
+      ? r.proposed
+      : Math.round(+r.principal * choice * 100) / 10000;
+  const approval = decision === "ai" ? r.proposed : r.submitted;
   if (!ops.length)
     return (
-      <Note heading={label(r.state)}>
-        Không có thao tác cho vai trò và trạng thái này.{" "}
-        {n === 11
-          ? "Chỉ trình bày khi số tiền đã duyệt khớp kết quả có kỳ hạn và khoản trả trong E8."
-          : n === 10 && !r.amount
-            ? "Hồ sơ chưa có đề xuất cấp vốn. Quản lý có thể yêu cầu bổ sung sau khi nhận duyệt."
-            : "Kiểm tra lịch sử để xem bước gần nhất."}
-      </Note>
+      <Card heading={n === 11 ? "Phản hồi của khách hàng" : "Bước tiếp theo"}>
+        <Note heading={label(r.state)}>
+          {r.response
+            ? "Phản hồi đã được ghi nhận."
+            : r.state === "IN_REVIEW"
+              ? "Quản lý cần nhận hồ sơ để thẩm định."
+              : r.state === "NEEDS_INFO"
+                ? "Bổ sung ghi chú và gửi lại đề xuất."
+                : r.state === "APPROVED"
+                  ? "Nhân viên tín dụng mở phương án vay để tư vấn."
+                  : "Xem lịch sử để kiểm tra trạng thái hồ sơ."}
+        </Note>
+        {r.state === "IN_REVIEW" && user.role === "MANAGER" && (
+          <Link className="btn primary" href={path(10, sk)}>
+            Thẩm định
+          </Link>
+        )}
+        {accepted(r) && n !== 11 && (
+          <Link className="btn primary" href={path(11, sk)}>
+            Tư vấn khoản vay
+          </Link>
+        )}
+        <Link className="btn" href={path(12, sk)}>
+          Lịch sử hồ sơ
+        </Link>
+        {user.role === "OFFICER" && r.allowed_actions.includes("propose") && (
+          <Link className="btn primary" href={path(9, sk)}>
+            So sánh phương án
+          </Link>
+        )}
+      </Card>
     );
   return (
-    <Card heading="Ghi nhận xử lý">
+    <Card
+      heading={
+        n === 10
+          ? "Ghi quyết định"
+          : n === 11
+            ? "Phản hồi của khách hàng"
+            : n === 9
+              ? "Đề xuất của nhân viên"
+              : "Bổ sung thông tin"
+      }
+    >
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -45,11 +97,16 @@ function Commands({
           const action = (
             (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement
           )?.value;
-          if (!ops.includes(action)) return;
+          if (!ops.includes(action) || busy) return;
+          const reason = String(form.get("reason") || "").trim();
+          if (!reason && ![11].includes(n) && action !== "claim") {
+            fail("Vui lòng nhập lý do xử lý.");
+            return;
+          }
           set(true);
           fail("");
           try {
-            await api("/cases/" + r.sk_id_curr + "/commands", {
+            await api("/cases/" + sk + "/commands", {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
@@ -58,8 +115,11 @@ function Commands({
               },
               body: JSON.stringify({
                 action,
-                reason: form.get("reason") || label(action),
-                amount: form.get("amount"),
+                reason: reason || label(action),
+                amount:
+                  action === "propose" || action === "approve"
+                    ? form.get("amount")
+                    : null,
               }),
             });
             refresh();
@@ -70,45 +130,126 @@ function Commands({
           }
         }}
       >
-        {n === 9 && (
+        {n === 10 && ops.includes("approve") && (
+          <div className="stack">
+            {[
+              ["officer", "Theo nhân viên · " + fmt(r.submitted)],
+              ["ai", "Theo AI · " + fmt(r.proposed)],
+              ["custom", "Điều chỉnh số tiền"],
+            ].map(([k, t]) => (
+              <label className="choice" key={k}>
+                <input
+                  type="radio"
+                  name="selection"
+                  value={k}
+                  disabled={k === "ai" && !Number(r.proposed)}
+                  checked={decision === k}
+                  onChange={() => decide(k)}
+                />
+                {t}
+              </label>
+            ))}
+          </div>
+        )}
+        {(n === 9 || ops.includes("approve")) && (
           <label>
-            Số tiền trình duyệt (HC_UNIT)
+            {n === 9 ? "Số tiền trình duyệt" : "Số tiền duyệt"} (HC_UNIT)
             <input
-              type="number"
+              key={decision + "-" + choice}
               name="amount"
-              required
-              min="0"
-              step="0.0001"
+              type="number"
+              min={n === 9 ? 0 : 0.0001}
               max={r.principal}
-              defaultValue={r.proposed ?? ""}
+              step="0.0001"
+              required
+              readOnly={n === 10 && decision !== "custom"}
+              defaultValue={(n === 9 ? proposal : approval) ?? ""}
             />
           </label>
         )}
-        <label>
-          {n === 6 ? "Ghi chú" : "Lý do xử lý"}
-          <input
-            name="reason"
-            required={![11].includes(n) && !ops.includes("claim")}
-            maxLength={1000}
-            defaultValue={n === 6 || n === 9 ? r.note || "" : ""}
-            placeholder="Nhập nội dung để lưu vào lịch sử"
-          />
-        </label>
-        <div className="actions">
-          {ops.map((op, i) => (
-            <button
-              key={op}
-              className={"btn " + (!i ? "primary" : "")}
-              disabled={busy}
-              value={op}
-            >
-              {label(op)}
-            </button>
-          ))}
-        </div>
+        {n === 11 ? (
+          <Note
+            heading={
+              r.state === "APPROVED"
+                ? "Tư vấn phương án đã duyệt"
+                : "Khách hàng chọn phương án nào?"
+            }
+          >
+            Khoản trả là ước tính theo tỷ lệ vốn. Chưa có lãi suất xác nhận.
+          </Note>
+        ) : (
+          !ops.includes("claim") && (
+            <label>
+              {n === 10 ? "Căn cứ quyết định" : "Ghi chú và lý do"}
+              <input
+                name="reason"
+                required
+                maxLength={1000}
+                defaultValue={n === 6 || n === 9 ? r.note || "" : ""}
+                placeholder="Nhập lý do để lưu vào lịch sử"
+              />
+            </label>
+          )
+        )}
+        {n === 9 && (
+          <Note heading="Căn cứ để chuyển quản lý">
+            Phương án AI đề xuất {fmt(r.proposed)} HC_UNIT. Quản lý sẽ xem xét
+            số tiền và lý do bạn gửi.
+          </Note>
+        )}
+        {n === 10 && !r.submitted && (
+          <p>Chưa có đề xuất cấp vốn. Có thể yêu cầu nhân viên bổ sung.</p>
+        )}
+        {ops.map((op, i) => (
+          <button
+            key={op}
+            className={"btn " + (!i ? "primary" : "")}
+            disabled={busy}
+            value={op}
+            formNoValidate={op === "return" || op === "decline"}
+          >
+            {label(op)}
+          </button>
+        ))}
         {error && <p role="alert">{error}</p>}
       </form>
     </Card>
+  );
+}
+
+function Links({ r }: { r: Case }) {
+  const manager = useUser().role === "MANAGER";
+  const sk = String(r.sk_id_curr);
+  const links =
+    manager && r.state === "IN_REVIEW"
+      ? [9, 10]
+      : accepted(r)
+        ? [12, 11]
+        : r.allowed_actions.includes("propose")
+          ? [6, 12, 9]
+          : [7, 12];
+  return (
+    <div className="actions">
+      {links.map((i, j) => (
+        <Link
+          className={"btn " + (j === links.length - 1 ? "primary" : "")}
+          key={i}
+          href={path(i, sk)}
+        >
+          {i === 11
+            ? "Tư vấn khoản vay"
+            : i === 6
+              ? "Bổ sung"
+              : i === 9
+                ? "So sánh phương án"
+                : i === 10
+                  ? "Thẩm định"
+                  : i === 7
+                    ? "Xem phân tích"
+                    : "Lịch sử"}
+        </Link>
+      ))}
+    </div>
   );
 }
 
@@ -125,155 +266,239 @@ export function Profile({ n, sk }: { n: number; sk: string }) {
       </article>
     );
   const d = r.detail,
-    ratios = [0, 50, 60, 70, 80, 90, 100];
-  const selected =
-    choice ??
-    ratios.indexOf(
-      r.action === "KEEP"
-        ? 100
-        : r.action === "NO_LOAN"
-          ? 0
-          : Number(r.action.split("_")[1]),
-    );
-  const values =
+    amount = accepted(r) ? r.amount : null,
+    rate = ratio(r);
+  const pick = choice ?? rate;
+  const payment = (x: number | null) =>
+    x === null || !d.payment_base ? "—" : fmt((d.payment_base * x) / 100);
+  const requested = d.requested ?? num(r.principal);
+  const gap = (x: string | null) =>
+    x === null ? "—" : fmt(Math.max(0, requested - num(x)));
+  const stats =
     n === 11
       ? [
-          [
-            "Số tiền đã duyệt",
-            ["APPROVED", "OFFERED", "ACCEPTED", "REFUSED"].includes(r.state)
-              ? fmt(r.amount)
-              : "—",
-          ],
-          ["Kỳ ước tính", fmt(d.term)],
-          [
-            "Trả mỗi kỳ",
-            r.amount === r.proposed && r.amount ? fmt(d.payment_final) : "—",
-          ],
-          ["Trạng thái", label(r.state)],
+          ["Số tiền nhận", fmt(amount)],
+          ["Nhu cầu ban đầu", fmt(requested)],
+          ["Còn thiếu", gap(amount)],
+          ["Kỳ hạn ước tính", fmt(d.term) + " tháng"],
         ]
-      : [
-          ["Vốn gốc", fmt(r.principal)],
-          ["Rủi ro gốc", pct(r.pd)],
-          ["Khuyến nghị", label(r.action)],
-          ["Vốn sau khuyến nghị", fmt(r.proposed)],
-        ];
+      : n === 10
+        ? [
+            ["AI khuyến nghị", fmt(r.proposed)],
+            ["Nhân viên đề xuất", fmt(r.submitted)],
+            ["Rủi ro gốc", pct(r.pd)],
+            ["Trạng thái", label(r.state)],
+          ]
+        : n === 12
+          ? [
+              ["Phiên bản hồ sơ", String(r.revision)],
+              ["Số lần xử lý", fmt(r.history.length)],
+              ["Số tiền đã duyệt", fmt(amount)],
+              ["Phản hồi", r.response ? label(r.response) : "Chưa ghi nhận"],
+            ]
+          : [
+              ["Rủi ro gốc", pct(r.pd)],
+              ["Mức AI đề xuất", fmt(r.proposed)],
+              ["Tỷ lệ trên vốn cơ sở", rate === null ? "—" : rate + "%"],
+              ["Thiếu so với nhu cầu", gap(r.proposed)],
+            ];
+  const commands = (
+    <Actions
+      key={r.revision}
+      n={n}
+      r={r}
+      refresh={() => reload(v + 1)}
+      choice={choice}
+    />
+  );
+  const facts = (
+    <Card heading={n === 10 ? "Căn cứ thẩm định" : "Thông tin hồ sơ"}>
+      <Info
+        list={[
+          "Mã hồ sơ",
+          r.case_ref,
+          "Trạng thái",
+          label(r.state),
+          "Nhu cầu",
+          fmt(requested),
+          "Vốn cơ sở",
+          fmt(r.principal),
+          "Thu nhập năm",
+          fmt(d.income),
+          "Kỳ hạn ước tính",
+          fmt(d.term) + " tháng",
+          "Trả mỗi kỳ gốc",
+          fmt(d.payment_base),
+          "Đề xuất nhân viên",
+          fmt(r.submitted),
+          "Lý do",
+          r.note || "—",
+          "Căn cứ quyết định",
+          r.basis || "—",
+        ]}
+      />
+      <Links r={r} />
+    </Card>
+  );
+  const explanation = (
+    <Card heading="Căn cứ khuyến nghị">
+      <h2>
+        {label(r.action)} · {fmt(r.proposed)}
+      </h2>
+      <Note
+        heading={
+          rate === null ? "Cần thẩm định" : "Mức có regret tối đa thấp nhất"
+        }
+      >
+        {d.scenarios} kịch bản · Kỳ hạn ước tính {fmt(d.term)} tháng.{" "}
+        {rate === null
+          ? "Chưa đủ căn cứ để chọn mức cấp."
+          : "Chỉ so sánh các mức đủ dữ liệu."}
+      </Note>
+      {d.vs_keep?.some((x) => x != null) && (
+        <p>
+          So với giữ nguyên · {d.vs_keep.map((x) => fmt(x)).join(" / ")} (thắng,
+          thua, hòa)
+        </p>
+      )}
+      <Links r={r} />
+    </Card>
+  );
   return (
     <>
-      <Stats values={values} />
-      {v > 0 && <p role="status">Đã lưu · Phiên bản {r.revision}</p>}
-      {n === 12 ? (
-        <Card heading="Nhật ký xử lý">
-          {r.history.length ? (
-            <Timeline
-              events={r.history.map((e) => [
-                new Date(e.occurred_at).toLocaleString("vi-VN"),
-                label(e.after_ref.split(" / ")[0]) + " · " + e.actor,
-                e.reason,
-              ])}
-            />
-          ) : (
-            <p>Chưa có thay đổi sau khi nhập hồ sơ.</p>
-          )}
-        </Card>
-      ) : null}
-      {n === 9 && (
-        <Card heading="So sánh mức cấp vốn">
-          <Table
-            cols={["Tỷ lệ", "Vốn tương ứng", "Regret tối đa", "Bằng chứng"]}
-            items={ratios.map((p, i) => [
-              p + "%",
-              fmt((+r.principal * p) / 100),
-              fmt(d.regrets[i]),
-              d.regrets[i] == null
-                ? "Chưa có dữ liệu"
-                : i === selected
-                  ? "Đang xem"
-                  : "Có kết quả",
-            ])}
-            chosen={selected}
-            onRow={(i) => select(i)}
-          />
-          {selected >= 0 && (
-            <p>
-              Đang xem mức {ratios[selected]}% ·{" "}
-              {d.regrets[selected] == null
-                ? "Không có so sánh trong notebook"
-                : "Regret tối đa " + fmt(d.regrets[selected])}
-              . Lựa chọn này chỉ dùng để đối chiếu.
-            </p>
-          )}
-        </Card>
+      <Stats values={stats} />
+      {v > 0 && (
+        <p className="saved" role="status">
+          Đã lưu · {r.task === "CLAIMED" ? "Đã nhận duyệt" : label(r.state)} ·
+          Phiên bản {r.revision}
+        </p>
       )}
-      {n === 11 ? (
-        <Note heading="Phương án tham khảo">
-          Số kỳ và khoản trả là ước tính từ notebook. Chưa có lãi suất xác nhận
-          hoặc hợp đồng giải ngân.
-        </Note>
-      ) : (
-        <div className="fields">
-          <Card heading={"Hồ sơ HC-" + sk}>
-            <Info
-              list={[
-                "Tập dữ liệu",
-                r.split.toUpperCase(),
-                "Nhu cầu ban đầu",
-                fmt(d.requested),
-                "Kỳ ước tính",
-                fmt(d.term),
-                "Khoảng ước tính",
-                fmt(d.term_lower) + " – " + fmt(d.term_upper),
-                "Trả mỗi kỳ gốc",
-                fmt(d.payment_base),
-                "Trả mỗi kỳ đề xuất",
-                fmt(d.payment_final),
-                "Rủi ro sau điều chỉnh",
-                pct(d.pd_final),
-              ]}
-            />
-          </Card>
-          <Card heading={"Xử lý · Phiên bản " + r.revision}>
-            <Info
-              list={[
-                "Trạng thái",
-                label(r.state),
-                "Thẩm định",
-                r.task === "OPEN"
-                  ? "Chưa nhận"
-                  : r.task === "CLAIMED"
-                    ? "Đã nhận"
-                    : "—",
-                "Số tiền trình",
-                fmt(r.amount),
-                "Ghi chú",
-                r.note || "—",
-                "Căn cứ",
-                r.basis || "—",
-              ]}
-            />
-            <Link className="btn" href={path(12, sk)}>
-              Xem lịch sử
-            </Link>
-          </Card>
-        </div>
-      )}
-      {[7, 9, 10].includes(n) && (
-        <Card heading={"Bằng chứng · " + fmt(d.scenarios) + " kịch bản"}>
-          <Table
-            cols={["So với", "Thắng", "Thua", "Hòa"]}
-            items={[
-              ["Giữ nguyên", ...d.vs_keep.map((x) => fmt(x))],
-              ["Không cấp", ...d.vs_no_loan.map((x) => fmt(x))],
-            ]}
-          />
-          <p>
-            {d.reason} · {d.assessment || "—"} · Chính sách tham chiếu{" "}
-            {label(d.reference_action)}
-          </p>
-        </Card>
-      )}
-      {[6, 9, 10, 11].includes(n) && (
-        <Commands key={r.revision} r={r} n={n} refresh={() => reload(v + 1)} />
-      )}
+      <div className={"pair stage-" + n}>
+        {n === 7 ? (
+          <>
+            <Card heading="Các mức cấp được xem xét">
+              <Table
+                cols={[
+                  "Mức cấp",
+                  "Số tiền",
+                  "Trả mỗi kỳ",
+                  "Regret tối đa",
+                  "Căn cứ",
+                ]}
+                items={ratios.map((x, i) => [
+                  x ? x + "%" : "Không cấp",
+                  fmt((+r.principal * x) / 100),
+                  payment(x),
+                  fmt(d.regrets[i]),
+                  x === rate
+                    ? "AI đề xuất"
+                    : d.regrets[i] == null
+                      ? "Thiếu dữ liệu"
+                      : "Đủ căn cứ",
+                ])}
+                chosen={ratios.indexOf(rate ?? -1)}
+              />
+            </Card>
+            {explanation}
+          </>
+        ) : n === 9 ? (
+          <>
+            <Card heading="Đối chiếu khoản vay">
+              <label>
+                Phương án đang chọn
+                <select
+                  value={pick ?? ""}
+                  onChange={(e) => select(+e.target.value)}
+                >
+                  <option disabled value="">
+                    Chọn mức cấp
+                  </option>
+                  {ratios.map((x) => (
+                    <option value={x} key={x}>
+                      {x}%
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Table
+                cols={["Tiêu chí", "Cơ sở", "AI đề xuất", "Đang chọn"]}
+                items={[
+                  [
+                    "Tỷ lệ",
+                    "100%",
+                    rate === null ? "—" : rate + "%",
+                    pick === null ? "—" : pick + "%",
+                  ],
+                  [
+                    "Số tiền",
+                    fmt(r.principal),
+                    fmt(r.proposed),
+                    pick === null ? "—" : fmt((+r.principal * pick) / 100),
+                  ],
+                  ["Mỗi tháng", payment(100), payment(rate), payment(pick)],
+                  [
+                    "Regret tối đa",
+                    fmt(d.regrets?.[6]),
+                    fmt(d.regrets[ratios.indexOf(rate ?? -1)]),
+                    fmt(d.regrets[ratios.indexOf(pick ?? -1)]),
+                  ],
+                ]}
+              />
+              <Note heading={label(r.action)}>
+                {d.regrets[ratios.indexOf(pick ?? -1)] == null
+                  ? "Mức đang chọn thiếu dữ liệu so sánh."
+                  : "Mức đang chọn có dữ liệu đối chiếu."}
+              </Note>
+            </Card>
+            {commands}
+          </>
+        ) : n === 11 ? (
+          <>
+            <Card heading="So sánh trước khi lựa chọn">
+              <Table
+                cols={["Khoản mục", "Ban đầu", "Đề nghị mới"]}
+                items={[
+                  ["Số tiền vay", fmt(r.principal), fmt(amount)],
+                  ["Khoản trả mỗi tháng", fmt(d.payment_base), fmt(r.payment)],
+                  ["Lãi suất", "Chưa xác nhận", "Chưa xác nhận"],
+                  ["Kỳ hạn", fmt(d.term) + " tháng", fmt(d.term) + " tháng"],
+                  ["Còn thiếu", gap(r.principal), gap(amount)],
+                ]}
+              />
+              <Note heading="Báo giá mô phỏng">
+                Đơn vị HC_UNIT · Chưa phát sinh giao dịch giải ngân.
+              </Note>
+            </Card>
+            {commands}
+          </>
+        ) : n === 12 ? (
+          <>
+            <Card heading="Dòng thời gian">
+              {r.history.length ? (
+                <Timeline
+                  events={r.history.map((e) => [
+                    new Date(e.occurred_at).toLocaleString("vi-VN"),
+                    label(e.after_ref.split(" / ")[0]) +
+                      " · " +
+                      (e.actor.endsWith("MANAGER")
+                        ? "Quản lý"
+                        : "Nhân viên tín dụng"),
+                    e.reason,
+                  ])}
+                />
+              ) : (
+                <p>Chưa có thao tác xử lý.</p>
+              )}
+            </Card>
+            {facts}
+          </>
+        ) : (
+          <>
+            {facts}
+            {n === 10 || n === 6 ? commands : explanation}
+          </>
+        )}
+      </div>
     </>
   );
 }

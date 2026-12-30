@@ -22,6 +22,6 @@ def ready() -> dict[str, str]:
             db.execute(text("SELECT sk_id_curr FROM replay_record LIMIT 0"))
     except (SQLAlchemyError, KeyError, ValueError):
         raise HTTPException(503, "Database unavailable") from None
-    if version != "0003_quotes":
+    if version != "0004_workflow":
         raise HTTPException(503, "Database migrations pending")
     return {"status": "ready", "migration": version}

@@ -89,56 +89,109 @@ export function Shell({
             : [];
   return (
     <>
-      <nav aria-label="Điều hướng chính">
-        <Logo />
-        {links.map(([i, l, g]) => (
-          <Link
-            key={i}
-            href={path(i)}
-            aria-current={(group[n] || n) === i ? "page" : undefined}
+      {n !== 11 && (
+        <nav aria-label="Điều hướng chính">
+          <Logo />
+          {links.map(([i, l, g]) => (
+            <Link
+              key={i}
+              href={path(i)}
+              aria-current={(group[n] || n) === i ? "page" : undefined}
+            >
+              <Icon name={g} />
+              {l}
+            </Link>
+          ))}
+          <button
+            onClick={async () => {
+              await api("/session", { method: "DELETE" });
+              location.replace(
+                "/login" +
+                  (sk ? "?next=" + encodeURIComponent(location.pathname) : ""),
+              );
+            }}
           >
-            <Icon name={g} />
-            {l}
-          </Link>
-        ))}
-        <button
-          onClick={async () => {
-            await api("/session", { method: "DELETE" });
-            location.replace(
-              "/login" +
-                (sk ? "?next=" + encodeURIComponent(location.pathname) : ""),
-            );
-          }}
-        >
-          <Icon name="UserRound" />
-          Đổi vai trò
-        </button>
-      </nav>
-      <main id="space">
+            <Icon name="UserRound" />
+            Đổi vai trò
+          </button>
+        </nav>
+      )}
+      <main id="space" className={n === 11 ? "private" : ""}>
         <header>
           <div className="top">
             <strong>
               <Icon name="Landmark" />
-              Home Credit
+              {n === 11 ? "Bàn tư vấn" : "Home Credit"}
             </strong>
-            <span className="demo">NGHIÊN CỨU</span>
-            <span className="date">{u.display_name}</span>
+            <span className="demo">Mô phỏng</span>
+            <span className="date">
+              {n === 11
+                ? "Báo giá minh họa"
+                : u.display_name +
+                  " · " +
+                  new Date().toLocaleDateString("vi-VN")}
+            </span>
           </div>
           <div className="hero">
             <div>
-              <h1>{title(n)}</h1>
+              <h1>{n === 6 && !sk ? "Tạo hồ sơ vay" : title(n)}</h1>
               <p>
-                {sk ? "HC-" + sk + " · " : ""}Home Credit · Đơn vị gốc HC_UNIT
+                {sk
+                  ? n === 11
+                    ? "Vay tiền mặt · Đơn vị HC_UNIT"
+                    : "Hồ sơ " + sk + " · Đơn vị HC_UNIT"
+                  : n === 3
+                    ? "Tra cứu khách hàng và lịch sử tín dụng."
+                    : n === 8
+                      ? "Nhận hồ sơ và ghi quyết định thẩm định."
+                      : n === 5
+                        ? "Theo dõi hồ sơ từ phân tích đến tư vấn."
+                        : "Không gian làm việc · Đơn vị HC_UNIT"}
               </p>
             </div>
             {sk && (
-              <Link className="btn" href={n === 14 ? "/loans" : "/cases"}>
-                Về danh sách
-              </Link>
+              <div className="actions">
+                {(n === 11
+                  ? [12]
+                  : n === 7
+                    ? [12, 9]
+                    : n === 9
+                      ? [7]
+                      : n === 10
+                        ? [9, 12]
+                        : n === 12
+                          ? [4, 7]
+                          : n === 14
+                            ? [13]
+                            : [5, 7]
+                ).map((i) => (
+                  <Link
+                    className={
+                      "btn " + ([7, 9].includes(i) || n === 11 ? "primary" : "")
+                    }
+                    key={i}
+                    href={path(i, sk)}
+                  >
+                    {n === 11 ? "Kết thúc tư vấn" : title(i)}
+                  </Link>
+                ))}
+              </div>
+            )}
+            {[2, 3, 5].includes(n) && (
+              <div className="actions">
+                <Link className="btn" href={n === 5 ? "/customers" : "/cases"}>
+                  {n === 5 ? "Khách hàng" : "Danh sách hồ sơ"}
+                </Link>
+                {u.role === "OFFICER" && (
+                  <Link className="btn primary" href="/cases/new">
+                    Tạo hồ sơ vay <Icon name="ArrowRight" />
+                  </Link>
+                )}
+              </div>
             )}
           </div>
         </header>
-        {tabs.length > 0 && (
+        {n >= 13 && tabs.length > 0 && (
           <div className="actions tabs">
             {tabs.map((i) => (
               <Link

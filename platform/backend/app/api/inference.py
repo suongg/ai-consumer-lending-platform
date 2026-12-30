@@ -19,7 +19,7 @@ from .replay import allow, me, one, rows, transaction
 router = APIRouter(prefix="/api/v1/applications")
 Amount = Annotated[float, Field(ge=0.01, le=1e12, allow_inf_nan=False)]
 Index = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
-Database = Depends(transaction)
+Database = Depends(transaction, scope="function")
 Actor = Depends(me)
 
 
@@ -177,6 +177,12 @@ def create(
         analysis=analysis,
         case=case,
     )
+    result["workflow_id"] = run(
+        """INSERT INTO inference_route(case_id,run_id)
+      VALUES (:case,:analysis) RETURNING id""",
+        case=case,
+        analysis=analysis,
+    ).scalar_one()
     for alt in prediction["alternatives"]:
         run(
             """INSERT INTO alternative(run_id,ratio,max_regret,compared) VALUES (:analysis,:ratio,:regret,:compared)""",

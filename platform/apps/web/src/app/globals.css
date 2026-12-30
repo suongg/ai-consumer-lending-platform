@@ -1566,3 +1566,85 @@ dialog form:not([method]) {
     overflow-wrap: anywhere;
   }
 }
+
+#space .pager {
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+.pager span {
+  margin-right: auto;
+  color: var(--sub);
+}
+#space .choice:has(input:checked),
+.saved {
+  background: #e1f5ff;
+  color: #0a408d;
+  border-radius: 12px;
+}
+#space .choice input[type="radio"] {
+  height: 19px;
+  width: 19px;
+  min-width: 19px;
+  accent-color: var(--blue);
+}
+#space .choice {
+  cursor: pointer;
+}
+.saved {
+  margin: 0;
+  padding: 12px 18px;
+}
+.pair article > .actions {
+  margin-top: 16px;
+}
+.pair article > form {
+  margin-top: 16px;
+}
+#space .pair .panel {
+  min-width: 0;
+}
+#space .pair .gridtable {
+  overflow-x: auto;
+}
+#space .stage-7 tr.chosen td {
+  background: #dff5ff;
+}
+@media (min-width: 1050px) {
+  #space .stage-10,
+  #space .stage-11 {
+    grid-template-columns: minmax(0, 1.55fr) minmax(355px, 1fr);
+  }
+  #space .stats > div {
+    min-height: 103px;
+  }
+  #space .panel {
+    padding: 24px;
+  }
+  #space header .hero {
+    align-items: center;
+  }
+}
+@media (max-width: 1049px) {
+  #space .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  #space .hero {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  #space .hero .actions {
+    flex-wrap: wrap;
+  }
+  #space .filters label {
+    min-width: 0 !important;
+  }
+  #space .filters select {
+    min-width: 0;
+    width: 100%;
+  }
+  #space .pair .panel {
+    overflow-wrap: anywhere;
+  }
+}

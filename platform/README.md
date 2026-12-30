@@ -1,6 +1,6 @@
 # AI Consumer Lending Platform
 
-[Frontend Next.js](apps/web/README.md) có 22 màn hình dùng FastAPI và PostgreSQL trong hai chế độ REPLAY và INFERENCE. Xem [kiến trúc](docs/lending/02.md), [kế hoạch triển khai](../lending-platform-plan.md) và [prototype đối chiếu](UIUX/Interactive/index.html).
+[Frontend Next.js](apps/web/README.md) có 22 màn hình dùng FastAPI và PostgreSQL với danh mục chung cho dữ liệu notebook và hồ sơ mới. Xem [kiến trúc](docs/lending/02.md), [kế hoạch triển khai](../lending-platform-plan.md) và [prototype đối chiếu](UIUX/Interactive/index.html).
 
 | Đường dẫn | Trách nhiệm |
 | --- | --- |
@@ -62,6 +62,16 @@ docker compose --env-file .env -f infra/compose.yaml up -d db
 
 Lập chỉ mục sau khi xuất mô hình và dựng lịch sử. Có thể truyền ZIP, thư mục CSV hoặc file application_train.csv vào --raw. Tệp data/applications.duckdb chỉ lưu tại máy. Quá trình nhập kiểm tra 126 biến của 278.232 hồ sơ Cash Loans với NB01. TARGET không được lưu trong chỉ mục hoặc đưa vào mô hình.
 
-Chọn Nhân viên tín dụng → Khách hàng → Hồ sơ mới · AI → Tạo hồ sơ mới. Tìm SK_ID_CURR bằng tiền tố, chọn một mã hoặc nhập đủ 6 chữ số. GET /api/v1/applications/catalog?q=10099 trả về tối đa 12 mã. GET /api/v1/applications/catalog/100992 ghép 126 biến hồ sơ và 72 biến lịch sử, rồi chạy dự báo mới. Các trường thiếu vẫn để trống. Khi thiếu số tiền cần thiết, bổ sung trước khi dự báo. Chỉ nút lưu mới ghi vào PostgreSQL. Mã hồ sơ mới cần duy nhất.
+Chọn Nhân viên tín dụng → Khách hàng → Tạo hồ sơ vay. Tìm SK_ID_CURR bằng tiền tố, chọn một mã hoặc nhập đủ 6 chữ số. GET /api/v1/applications/catalog?q=10099 trả về tối đa 12 mã. GET /api/v1/applications/catalog/100992 ghép 126 biến hồ sơ và 72 biến lịch sử, rồi chạy dự báo mới. Các trường thiếu vẫn để trống. Khi thiếu số tiền cần thiết, bổ sung trước khi dự báo. Chỉ nút lưu mới ghi vào PostgreSQL. Mã hồ sơ mới cần duy nhất.
 
 Model cuối được áp dụng cho cả Dev và Test. Kết quả Dev có thể khác bản replay dùng dự báo ngoài fold. Đối chiếu E8 trên Test bằng backend.check_inference. Hệ thống dùng tài khoản thử nghiệm, chỉ phục vụ nghiên cứu tại máy cục bộ.
+
+## Luồng thẩm định mô phỏng
+
+Cập nhật PostgreSQL từ thư mục platform bằng `./.venv/Scripts/python.exe -m alembic -c db/alembic.ini upgrade head` trước khi chạy API. Phiên bản 0004 cấp mã luồng cho cả hồ sơ AI đã lưu trước đây.
+
+1. Nhân viên tín dụng mở hồ sơ có sẵn hoặc chọn **Tạo hồ sơ vay**, nhập mã ẩn danh và **Lưu và dự báo**. Chọn phương án rồi **Gửi thẩm định**.
+2. Đổi vai trò sang quản lý, tìm mã hồ sơ trong hàng đợi và chọn **Nhận duyệt**. Quản lý có thể duyệt, trả về để bổ sung hoặc từ chối.
+3. Nhân viên tín dụng mở hồ sơ đã duyệt, tư vấn và ghi nhận trình bày. Lưu phản hồi đồng ý, từ chối hoặc cân nhắc thêm. Có thể cập nhật phản hồi sau khi khách hàng cân nhắc.
+
+Giá trị dùng đơn vị HC_UNIT. Khoản trả khi điều chỉnh vốn được ước tính theo tỷ lệ vốn. Phản hồi đồng ý chỉ ghi nhận trong mô phỏng, không giải ngân.

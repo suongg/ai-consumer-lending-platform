@@ -28,4 +28,14 @@ Playwright dùng Chrome trên Windows và Chromium trên các hệ điều hành
 3. Chuyển lại Nhân viên tín dụng để ghi nhận trình bày và phản hồi. Màn hình này chỉ hỗ trợ phương án có số tiền đã duyệt trùng E8, có kỳ hạn và khoản trả. Dữ liệu lưu trong PostgreSQL sau khi tải lại.
 4. Chọn Ban lãnh đạo để xem E1, E3, E7, E8, E9. Chọn Quản trị viên để kiểm tra phiên bản dữ liệu, quyền và tình trạng hệ thống.
 
-Dữ liệu ẩn danh dùng đơn vị gốc HC_UNIT. Để dự báo, chọn Nhân viên tín dụng → Khách hàng → Hồ sơ mới · AI → Tạo hồ sơ mới. Chưa có nguồn giao dịch Core, đăng nhập sản xuất hay thao tác kích hoạt mô hình. Các kết quả trong báo cáo là kết quả notebook tại thời điểm nhập. Quyết định thử nghiệm không làm thay đổi báo cáo.
+Dữ liệu ẩn danh dùng đơn vị gốc HC_UNIT. Để dự báo, chọn Nhân viên tín dụng → Khách hàng → Tạo hồ sơ vay. Chưa có nguồn giao dịch Core, đăng nhập sản xuất hay thao tác kích hoạt mô hình. Báo cáo vận hành tính cả hồ sơ mới. Chỉ số mô hình và lợi nhuận lấy từ notebook tại thời điểm nhập.
+
+## Luồng thẩm định mô phỏng
+
+Cập nhật PostgreSQL từ thư mục platform bằng `./.venv/Scripts/python.exe -m alembic -c db/alembic.ini upgrade head` trước khi chạy API. Phiên bản 0004 cấp mã luồng cho cả hồ sơ AI đã lưu trước đây.
+
+1. Nhân viên tín dụng mở hồ sơ có sẵn hoặc chọn **Tạo hồ sơ vay**, nhập mã ẩn danh và **Lưu và dự báo**. Chọn phương án rồi **Gửi thẩm định**.
+2. Đổi vai trò sang quản lý, tìm mã hồ sơ trong hàng đợi và chọn **Nhận duyệt**. Quản lý có thể duyệt, trả về để bổ sung hoặc từ chối.
+3. Nhân viên tín dụng mở hồ sơ đã duyệt, tư vấn và ghi nhận trình bày. Lưu phản hồi đồng ý, từ chối hoặc cân nhắc thêm. Có thể cập nhật phản hồi sau khi khách hàng cân nhắc.
+
+Giá trị dùng đơn vị HC_UNIT. Khoản trả khi điều chỉnh vốn được ước tính theo tỷ lệ vốn. Phản hồi đồng ý chỉ ghi nhận trong mô phỏng, không giải ngân.

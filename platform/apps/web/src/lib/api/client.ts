@@ -27,7 +27,8 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
 }
 export type Row = {
   sk_id_curr: number;
-  split: string;
+  case_ref: string;
+  source: string;
   principal: string;
   proposed: string | null;
   pd: number;
@@ -37,6 +38,9 @@ export type Row = {
   task: string | null;
 };
 export type Case = Row & {
+  submitted: number | null;
+  payment: number | null;
+  response: string | null;
   note: string | null;
   reason: string | null;
   basis: string | null;
@@ -49,6 +53,9 @@ export type Case = Row & {
     reason: string;
   }[];
   detail: {
+    income?: number;
+    features?: number;
+    history_id?: number;
     requested: number | null;
     payment_base: number;
     payment_final: number | null;
@@ -90,8 +97,10 @@ const names: Record<string, string> = {
   approve: "Duyệt đề xuất",
   decline: "Không duyệt",
   present: "Ghi nhận trình bày",
-  accept: "Đồng ý",
-  refuse: "Từ chối",
+  later: "Cần thêm thời gian",
+  INFERENCE: "Dự báo AI",
+  accept: "Đồng ý với đề nghị",
+  refuse: "Từ chối đề nghị",
 };
 export const label = (x: string) =>
   names[x] ?? (x?.startsWith("REDUCE_") ? "Cấp " + x.slice(7) + "%" : x || "—");

@@ -4,20 +4,20 @@ import screens from "../src/config/screens.json";
 test("Tìm và so sánh kết quả E8", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("button", { name: "Vào hệ thống" }).click();
-  await page.getByPlaceholder("Nhập SK_ID_CURR").fill("100992");
+  await page.getByPlaceholder("Mã khách hàng hoặc hồ sơ").fill("100992");
   await page
     .getByText("HC-100992", { exact: true })
     .first()
     .click({ timeout: 25000 });
-  await expect(page.getByText("183.384", { exact: true })).toBeVisible({
+  await expect(page.getByText("183.384", { exact: true }).first()).toBeVisible({
     timeout: 20000,
   });
-  await page.getByRole("link", { name: "So sánh phương án" }).click();
-  await expect(page.getByText("14.321,34", { exact: true })).toBeVisible({
+  await page.getByRole("link", { name: "So sánh phương án" }).first().click();
+  await expect(page.getByText("14.321,34", { exact: true }).first()).toBeVisible({
     timeout: 15000,
   });
   await page.reload();
-  await expect(page.getByText("14.321,34", { exact: true })).toBeVisible({
+  await expect(page.getByText("14.321,34", { exact: true }).first()).toBeVisible({
     timeout: 15000,
   });
   await page.request.delete("/api/v1/session");
@@ -74,8 +74,7 @@ test("Tra cứu trên điện thoại", async ({ page }) => {
 test("Form NB01 nhập đủ cột và bỏ qua nhãn đích", async ({ page }) => {
   await page.request.post("/api/v1/session", { data: { role: "OFFICER" } });
   await page.goto("/customers");
-  await page.getByText("Hồ sơ mới · AI", { exact: true }).click();
-  await page.getByText("+ Tạo hồ sơ mới", { exact: true }).click();
+  await page.getByText("Tạo hồ sơ vay", { exact: true }).click();
   await expect(page.locator("[name^='feature:']")).toHaveCount(111, {
     timeout: 20000,
   });
@@ -128,12 +127,11 @@ test("SK_ID_CURR tự điền hồ sơ và dự báo mà không lưu", async ({ 
       writes++;
   });
   await page.goto("/customers");
-  await page.getByText("Hồ sơ mới · AI", { exact: true }).click();
-  await page.getByText("+ Tạo hồ sơ mới", { exact: true }).click();
+  await page.getByText("Tạo hồ sơ vay", { exact: true }).click();
   const search = page.getByPlaceholder("Nhập mã 6 chữ số");
   await search.fill("10099");
   await page
-    .getByRole("button", { name: "100992 · TEST" })
+    .getByRole("button", { name: "HC-100992" })
     .click({ timeout: 15000 });
   await expect(page.locator("[name=credit]")).toHaveValue("203760", {
     timeout: 20000,
