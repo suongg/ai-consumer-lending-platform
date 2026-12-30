@@ -1854,6 +1854,18 @@ dialog form:not([method]) {
   background: #020d3360;
   backdrop-filter: blur(3px);
 }
+.iam dialog .btn {
+  position: static;
+  width: auto;
+  min-height: 44px;
+  border-radius: 8px;
+}
+.iam dialog h2 {
+  margin: 0;
+}
+.iam dialog form {
+  grid-template-columns: minmax(0, 1fr);
+}
 .iam dialog label {
   display: grid;
   gap: 6px;

@@ -59,6 +59,7 @@ const roles = Object.fromEntries(
       if (r.url().includes("/api/v1/") && r.status() >= 400)
         errors.push(new URL(r.url()).pathname + " " + r.status());
     });
+    const adminOnly = process.argv.includes("--admin-only");
     let count = 1;
     for (const [role, ids] of [
       ["OFFICER", [2, 3, 4, 5, 6, 7, 9, 11, 12, 13, 14, 15]],
@@ -66,6 +67,7 @@ const roles = Object.fromEntries(
       ["EXECUTIVE", [17, 18, 19]],
       ["ADMIN", [20, 21, 22]],
     ]) {
+      if (adminOnly && role !== "ADMIN") continue;
       await p.goto("/login/" + portals[role]);
       assert.equal(new URL(p.url()).origin, origin);
       await p.fill("[name=username]", roles[role].username);
@@ -151,8 +153,8 @@ const roles = Object.fromEntries(
       await p.request.delete(api + "/session");
       console.log(role, ids.length, "screens passed");
     }
-    assert.equal(count, 22);
-    console.log("All 22 screens passed");
+    assert.equal(count, adminOnly ? 4 : 22);
+    console.log(adminOnly ? "Login and admin passed" : "All 22 screens passed");
   } finally {
     await browser.close();
   }
