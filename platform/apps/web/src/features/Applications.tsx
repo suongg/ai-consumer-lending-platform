@@ -156,9 +156,9 @@ export function Applications() {
           }
         >
           <p>
-            Nhập mã ẩn danh và số tiền bằng VND (mô phỏng). Không dùng tên thật,
-            CCCD hay số tiền VND. CatBoost tự dự báo kỳ hạn từ số tiền đề nghị
-            và khoản trả tháng.
+            Dùng mã ẩn danh và nhập số tiền bằng VND. Tệp JSON NB01 giữ đơn vị
+            gốc. Hệ thống quy đổi mỗi đơn vị thành 1.000 ₫ để mô phỏng. CatBoost
+            ước tính kỳ hạn từ số tiền đề nghị và khoản trả tháng.
           </p>
           <form
             key={current?.sk ?? "manual"}
