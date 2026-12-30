@@ -9,10 +9,20 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 import duckdb
-from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Query, Response
+from fastapi import (
+    APIRouter,
+    Cookie,
+    Depends,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+)
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
+from backend.accounts import PORTALS, digest, throttle
 from packages.lending_engine.features.history import STORE
 
 from ..core.database import build_engine
@@ -38,74 +48,96 @@ def rows(db, sql, **values):
 
 
 class Login(BaseModel):
-    role: Role
-    access_key: str = Field(default="", max_length=128, repr=False)
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+    username: str = Field(min_length=1, max_length=80)
+    password: str = Field(min_length=1, max_length=256, repr=False)
+    portal: str | None = Field(default=None, max_length=32)
+
+
+def session_id(cookie):
+    if cookie is None:
+        return None
+    return UUID(bytes=hashlib.sha256(cookie.bytes).digest()[:16])
 
 
 @router.post("/session")
 def login(
     body: Login,
     response: Response,
+    request: Request,
     db=Depends(transaction, scope="function"),
-    hc: UUID | None = Cookie(None),
+    hc: UUID | None = Cookie(None, alias="lending_session"),
 ):
     cloud = os.getenv("LENDING_CLOUD") == "1" or bool(os.getenv("RENDER"))
-    if cloud:
-        expected = os.getenv("LENDING_" + body.role + "_SHA256", "")
-        if (
-            not expected
-            or not body.access_key
-            or not secrets.compare_digest(
-                hashlib.sha256(body.access_key.encode()).hexdigest(), expected
-            )
-        ):
-            raise HTTPException(403, "Mã truy cập hoặc vai trò không đúng.")
-    session = one(
+    username = body.username.strip().lower()
+    throttle(username, request.client.host if request.client else "")
+    account = one(
         db,
-        """INSERT INTO web_session(staff_id,branch_id)
-        SELECT s.id,m.branch_id FROM staff s JOIN membership m ON s.id=m.staff_id
-        JOIN branch b ON b.id=m.branch_id WHERE b.code='HC' AND s.active
-        AND s.subject=:subject AND m.role=:role RETURNING token""",
-        subject="replay:" + body.role,
-        role=body.role,
+        """SELECT a.staff_id,a.salt,a.password_hash,m.branch_id,m.role
+        FROM staff_login a JOIN staff s ON s.id=a.staff_id JOIN membership m ON m.staff_id=s.id
+        JOIN branch b ON b.id=m.branch_id WHERE b.code='HC' AND s.active AND a.username=:username""",
+        username=username,
     )
-    if not session:
-        raise HTTPException(403, "Chưa có tài khoản replay.")
+    candidate = digest(body.password, account.salt if account else bytes(16))
+    if (
+        not secrets.compare_digest(
+            candidate, account.password_hash if account else bytes(32)
+        )
+        or not account
+        or account.role not in PORTALS
+        or (body.portal is not None and body.portal != PORTALS[account.role])
+    ):
+        raise HTTPException(401, "Đăng nhập không thành công.")
+    cookie = uuid4()
+    db.execute(
+        text("""INSERT INTO web_session(token,staff_id,branch_id)
+       VALUES (:token,:staff,:branch)"""),
+        {
+            "token": session_id(cookie),
+            "staff": account.staff_id,
+            "branch": account.branch_id,
+        },
+    )
     db.execute(
         text("DELETE FROM web_session WHERE token=:old OR expires_at<now()"),
-        {"old": hc},
+        {"old": session_id(hc)},
     )
     response.set_cookie(
-        "hc",
-        str(session.token),
+        "lending_session",
+        str(cookie),
         httponly=True,
         secure=cloud,
         samesite="strict",
         max_age=28800,
     )
-    return {"role": body.role}
+    return {"role": account.role}
 
 
 @router.delete("/session")
 def logout(
     response: Response,
     db=Depends(transaction, scope="function"),
-    hc: UUID | None = Cookie(None),
+    hc: UUID | None = Cookie(None, alias="lending_session"),
 ):
-    db.execute(text("DELETE FROM web_session WHERE token=:old"), {"old": hc})
-    response.delete_cookie("hc")
+    db.execute(
+        text("DELETE FROM web_session WHERE token=:old"), {"old": session_id(hc)}
+    )
+    response.delete_cookie("lending_session")
     return {"ok": True}
 
 
 @router.get("/me")
-def me(hc: UUID | None = Cookie(None), db=Depends(transaction, scope="function")):
+def me(
+    hc: UUID | None = Cookie(None, alias="lending_session"),
+    db=Depends(transaction, scope="function"),
+):
     user = one(
         db,
         """SELECT s.id,s.subject,s.display_name,m.role,m.branch_id,b.name,m.unit
         FROM web_session w JOIN membership m USING(staff_id,branch_id)
         JOIN staff s ON s.id=w.staff_id JOIN branch b ON b.id=w.branch_id
         WHERE w.token=:token AND s.active AND b.code='HC' AND w.expires_at>now()""",
-        token=hc,
+        token=session_id(hc),
     )
     if not user:
         raise HTTPException(401, "Đăng nhập để xem dữ liệu.")

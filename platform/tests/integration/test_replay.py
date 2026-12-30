@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
@@ -7,6 +8,14 @@ from sqlalchemy import text
 from backend.app.api.replay import transaction
 from backend.app.core.database import build_engine
 from backend.app.main import app
+
+
+def credentials(role):
+    for row in Path("data/local-accounts.txt").read_text().splitlines():
+        group, username, password = row.split()
+        if role == group:
+            return {"username": username, "password": password}
+    raise ValueError(role)
 
 
 class TestReplay(unittest.TestCase):
@@ -28,7 +37,7 @@ class TestReplay(unittest.TestCase):
         self.assertEqual(c.get("cases").status_code, 401)
 
         def login(role):
-            self.assertEqual(c.post("session", json={"role": role}).status_code, 200)
+            self.assertEqual(c.post("session", json=credentials(role)).status_code, 200)
 
         login("OFFICER")
         case = c.get("cases/100992").json()
@@ -90,7 +99,7 @@ class TestReplay(unittest.TestCase):
             app.dependency_overrides[transaction] = override
             try:
                 with TestClient(app, base_url="http://testserver/api/v1/") as c:
-                    c.post("session", json={"role": "OFFICER"})
+                    c.post("session", json=credentials("OFFICER"))
                     self.assertEqual(
                         c.get("applications/catalog/999999").status_code, 404
                     )
@@ -146,7 +155,7 @@ class TestReplay(unittest.TestCase):
                         self.assertEqual(response.status_code, status, response.text)
 
                     def role(name):
-                        c.post("session", json={"role": name})
+                        c.post("session", json=credentials(name))
 
                     act("propose", 400000)
                     act("approve", status=403)
@@ -212,7 +221,7 @@ class TestReplay(unittest.TestCase):
                     self.assertEqual(submit().status_code, 409)
                     headers["Idempotency-Key"] = str(uuid4())
                     self.assertEqual(submit().json()["prediction"]["action"], "REVIEW")
-                    c.post("session", json={"role": "MANAGER"})
+                    c.post("session", json=credentials("MANAGER"))
                     self.assertEqual(submit().status_code, 403)
             finally:
                 app.dependency_overrides.pop(transaction)

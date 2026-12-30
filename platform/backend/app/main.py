@@ -1,6 +1,8 @@
 import os
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 from .api.catalog import router as catalog_router
 from .api.inference import router as inference_router
@@ -28,3 +30,10 @@ app.include_router(replay_router)
 app.include_router(inference_router)
 
 app.include_router(catalog_router)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    return JSONResponse(
+        status_code=422, content={"detail": "Dữ liệu gửi lên không hợp lệ."}
+    )

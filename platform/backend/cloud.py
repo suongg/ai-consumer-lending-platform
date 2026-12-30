@@ -17,7 +17,6 @@ ASSETS = (
     "artifacts/models/term.npz",
     "artifacts/models/model.json",
 )
-ROLES = ("OFFICER", "MANAGER", "EXECUTIVE", "ADMIN")
 
 
 def restore(conn, root=ROOT):
@@ -100,15 +99,13 @@ def main():
         from dotenv import load_dotenv
 
         load_dotenv(secret, interpolate=False)
-    for role in ROLES:
-        if len(os.environ.get(f"LENDING_{role}_SHA256", "")) != 64:
-            raise RuntimeError("Configure all role keys before deployment")
     with psycopg.connect(os.environ["DATABASE_URL"], connect_timeout=15) as conn:
         bootstrap(conn)
         if conn.execute("SELECT version_num FROM alembic_version").fetchone() != (
             "0004_workflow",
         ):
             raise RuntimeError("Database not ready")
+        conn.execute("SELECT username FROM staff_login LIMIT 1")
         restore(conn)
     import uvicorn
 
