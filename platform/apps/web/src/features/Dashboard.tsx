@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { fmt, path, label, pct } from "@/lib/api/client";
 import { useData } from "@/lib/api/useData";
-import { Card, Table, Note } from "@/components/UI";
+import { Card, Table, Note, Info } from "@/components/UI";
 import { Stats } from "@/components/Shell";
 type Metric = Record<string, string>;
 export type Report = {
@@ -48,7 +48,7 @@ function Reports({ n }: { n: number }) {
       <Card
         heading={
           n === 16 || n === 19
-            ? "Danh mục hồ sơ mô phỏng"
+            ? "Danh mục hồ sơ Home Credit và hồ sơ mới"
             : "Nguồn NB06 · Nhập ngày " +
               new Date(r.imported_at).toLocaleDateString("vi-VN")
         }
@@ -189,7 +189,7 @@ function System({ n }: { n: number }) {
       />
     );
   return n === 20 ? (
-    <Card heading="Tài khoản cục bộ">
+    <Card heading="Tài khoản hệ thống">
       <Table
         cols={["Tên hiển thị", "Vai trò", "Đơn vị", "Trạng thái"]}
         items={data.map((x) => [
@@ -215,6 +215,153 @@ function System({ n }: { n: number }) {
   );
 }
 type Page = { n: number; sk?: string };
+function History({ n, sk }: Page) {
+  const router = useRouter();
+  const [query, search] = useState(""),
+    [offset, move] = useState(0);
+  const q = n === 14 ? sk || "" : query;
+  const { data, error } = useData<{ total: number; items: Metric[] }>(
+    "/history-summary?" +
+      new URLSearchParams({
+        q,
+        overdue: String(n === 15),
+        offset: String(offset),
+      }),
+  );
+  const r = data?.items[0];
+  if (n === 14)
+    return (
+      <>
+        <Card heading={"Tín dụng đã ghi nhận · HC-" + sk}>
+          {r ? (
+            <div className="pair">
+              <Info
+                list={[
+                  "Khoản đang mở",
+                  fmt(r.active),
+                  "Khoản đã đóng",
+                  fmt(r.closed),
+                  "Dư nợ ghi nhận",
+                  money(r.debt),
+                  "Số tiền quá hạn",
+                  money(r.overdue),
+                  "Số ngày quá hạn tối đa tại Bureau",
+                  fmt(r.dpd),
+                ]}
+              />
+              <Info
+                list={[
+                  "Bản ghi trả góp",
+                  fmt(r.records),
+                  "Lần trả trễ",
+                  fmt(r.late_count),
+                  "Lâu nhất (ngày)",
+                  fmt(r.late_max),
+                  "Hồ sơ từng được duyệt",
+                  fmt(r.approved),
+                  "Hồ sơ từng bị từ chối",
+                  fmt(r.refused),
+                ]}
+              />
+            </div>
+          ) : (
+            <p>
+              {error ||
+                (data
+                  ? "Không có hồ sơ tương ứng trong NB01."
+                  : "Đang tải lịch sử…")}
+            </p>
+          )}
+          <p>
+            Nguồn · Bureau, Installments và Previous Application tại thời điểm
+            lập hồ sơ. Chưa có lịch thanh toán sau giải ngân.
+          </p>
+        </Card>
+        <a className="btn" href="/loans">
+          Xem danh mục
+        </a>
+      </>
+    );
+  return (
+    <>
+      <Card
+        heading={
+          n === 15
+            ? "Khách hàng có khoản quá hạn tại Bureau"
+            : "Dư nợ theo khách hàng"
+        }
+      >
+        <p>
+          Nguồn · NB01, dữ liệu lịch sử tại thời điểm lập hồ sơ. Các khoản vay
+          mới trong ứng dụng chưa được giải ngân.
+        </p>
+        <div className="filters search">
+          <label>
+            Mã khách hàng
+            <input
+              value={query}
+              type="search"
+              placeholder="Nhập mã 6 chữ số"
+              inputMode="numeric"
+              onChange={(e) => {
+                move(0);
+                search(e.target.value.replace(/\D/g, "").slice(0, 6));
+              }}
+            />
+          </label>
+        </div>
+        {data?.items.length ? (
+          <Table
+            cols={[
+              "Khách hàng",
+              "Đang mở",
+              "Đã đóng",
+              "Dư nợ",
+              "Tiền quá hạn",
+              "Trễ tối đa (ngày)",
+            ]}
+            items={data.items.map((x) => [
+              "HC-" + x.sk,
+              fmt(x.active),
+              fmt(x.closed),
+              money(x.debt),
+              money(x.overdue),
+              fmt(x.dpd),
+            ])}
+            onRow={(i) => router.push(path(14, String(data.items[i].sk)))}
+          />
+        ) : (
+          <p>
+            {error || (data ? "Không có hồ sơ phù hợp." : "Đang tải lịch sử…")}
+          </p>
+        )}
+        <div className="actions pager">
+          <span>
+            {fmt(data?.total)} hồ sơ · Trang {offset / 10 + 1}
+          </span>
+          <button
+            className="btn"
+            disabled={!offset}
+            onClick={() => move(offset - 10)}
+          >
+            Trang trước
+          </button>
+          <button
+            className="btn"
+            disabled={!data || offset + 10 >= data.total}
+            onClick={() => move(offset + 10)}
+          >
+            Trang tiếp
+          </button>
+        </div>
+      </Card>
+      <details>
+        <summary>Xem ví dụ giao dịch mô phỏng</summary>
+        <Illustration n={n} />
+      </details>
+    </>
+  );
+}
 function Core({ n, sk }: Page) {
   const router = useRouter();
   const { data, error } = useData<{ items: Metric[]; schedule?: Metric[] }>(
@@ -222,17 +369,10 @@ function Core({ n, sk }: Page) {
   );
   if (!data) return <p role="status">{error || "Đang kiểm tra…"}</p>;
   if (!data.items.length)
-    return n === 14 && sk !== "2068" ? (
-      <Note heading="Chưa có lịch thực tế">
-        <a href="/loans/2068">Xem lịch mô phỏng KV-2068</a>
-      </Note>
+    return n === 14 && sk === "2068" ? (
+      <Illustration n={14} />
     ) : (
-      <>
-        <Note heading="Chưa có giao dịch từ Core">
-          Bảng bên dưới là ví dụ minh họa, không tính vào kết quả Home Credit.
-        </Note>
-        <Illustration n={n} />
-      </>
+      <History n={n} sk={sk} />
     );
   return (
     <>

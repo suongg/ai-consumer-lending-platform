@@ -7,6 +7,7 @@ import { Directory } from "./Directory";
 import { Profile } from "./Profile";
 import { Dashboard } from "./Dashboard";
 
+const cloud = process.env.NEXT_PUBLIC_LENDING_CLOUD === "1";
 function Login() {
   const [visible, reveal] = useState(false);
   const [error, fail] = useState(""),
@@ -24,7 +25,11 @@ function Login() {
           <p>Home Credit · Phân tích và thẩm định hồ sơ</p>
         </div>
         <Card heading="Đăng nhập">
-          <p>Chọn vai trò mô phỏng. Thao tác được lưu trên máy này.</p>
+          <p>
+            {cloud
+              ? "Chọn vai trò và nhập mã truy cập riêng. Dữ liệu Home Credit chỉ dùng cho nghiên cứu."
+              : "Chọn vai trò mô phỏng. Thao tác được lưu trên máy này."}
+          </p>
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -36,7 +41,12 @@ function Login() {
                 await api("/session", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ role }),
+                  body: JSON.stringify({
+                    role,
+                    access_key: cloud
+                      ? new FormData(e.currentTarget).get("access_key")
+                      : undefined,
+                  }),
                 });
                 const next =
                   new URLSearchParams(location.search).get("next") || "";
@@ -51,23 +61,33 @@ function Login() {
                         ],
                       ),
                 );
-              } catch {
-                fail("Chưa kết nối được API hoặc chưa nạp dữ liệu.");
+              } catch (error) {
+                fail(
+                  error instanceof Error &&
+                    error.message.includes("Mã truy cập")
+                    ? error.message
+                    : "Chưa kết nối được API. Khi dịch vụ vừa khởi động, vui lòng thử lại sau một phút.",
+                );
                 set(false);
               }
             }}
           >
+            {!cloud && (
+              <label>
+                Tài khoản mẫu
+                <input readOnly value="demo@lending.example" />
+              </label>
+            )}
             <label>
-              Tài khoản mẫu
-              <input readOnly value="demo@lending.example" />
-            </label>
-            <label>
-              Mật khẩu mẫu
+              {cloud ? "Mã truy cập" : "Mật khẩu mẫu"}
               <div className="demo-pass">
                 <input
                   type={visible ? "text" : "password"}
-                  value="demo2026"
-                  readOnly
+                  name="access_key"
+                  required
+                  autoComplete="current-password"
+                  defaultValue={cloud ? "" : "demo2026"}
+                  readOnly={!cloud}
                 />
                 <button
                   type="button"

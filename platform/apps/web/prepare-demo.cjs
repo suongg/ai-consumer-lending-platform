@@ -3,6 +3,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const src = path.resolve(__dirname, "../../UIUX/Interactive");
 const out = path.join(__dirname, "public/demo");
+if (!fs.existsSync(src) && fs.existsSync(path.join(out, "index.html")))
+  process.exit(0);
 fs.mkdirSync(out, { recursive: true });
 for (const name of [
   "index.html",

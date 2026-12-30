@@ -1,0 +1,9 @@
+node_modules
+.next
+audit-output
+demo-output
+test-results
+playwright-report
+public/demo/.vercel
+*.tsbuildinfo
+.env*

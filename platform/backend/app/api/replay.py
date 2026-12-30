@@ -372,6 +372,40 @@ SERVICING = """
 """
 
 
+@router.get("/history-summary")
+def credit_history(
+    q: str = Query("", pattern=r"^[0-9]{0,6}$"),
+    overdue: bool = False,
+    offset: int = Query(0, ge=0, le=300000),
+    user=Depends(me),
+):
+    """Historical NB01 aggregates by anonymized borrower, not live loan events."""
+    allow(user, "MANAGER", "EXECUTIVE", "OFFICER")
+    if not STORE.is_file():
+        raise HTTPException(503, "Chưa có lịch sử NB01.")
+    with duckdb.connect(str(STORE), read_only=True) as catalog:
+        params = [int(q.ljust(6, "0")), int(q.ljust(6, "9")), overdue]
+        where = """ FROM history WHERE SK_ID_CURR BETWEEN ? AND ?
+             AND (NOT ? OR BUR_CREDIT_DAY_OVERDUE_MAX>0)"""
+        total = catalog.execute("SELECT count(*)" + where, params).fetchone()[0]
+        result = catalog.execute(
+            """SELECT SK_ID_CURR AS sk, BUR_ACTIVE_SUM AS active,
+            BUR_CLOSED_SUM AS closed, BUR_AMT_CREDIT_SUM_DEBT_SUM AS debt,
+            BUR_CREDIT_DAY_OVERDUE_MAX AS dpd, BUR_AMT_CREDIT_SUM_OVERDUE_SUM AS overdue,
+            INS_DPD_MAX AS late_max, INS_LATE_SUM AS late_count,
+            INS_DAYS_INSTALMENT_COUNT AS records, PREV_APPROVED_SUM AS approved,
+            PREV_REFUSED_SUM AS refused"""
+            + where
+            + " ORDER BY SK_ID_CURR LIMIT 10 OFFSET ?",
+            [*params, offset],
+        )
+        fields = [d[0] for d in result.description]
+        return {
+            "total": total,
+            "items": [dict(zip(fields, row, strict=True)) for row in result.fetchall()],
+        }
+
+
 @router.get("/loans")
 @router.get("/loans/{sk}")
 def loans(

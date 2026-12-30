@@ -179,6 +179,11 @@ test("Chuyển mức cấp từ phân tích sang so sánh", async ({ page }) => 
 test("Khoản vay mẫu và báo cáo lũy kế", async ({ page }) => {
   await page.request.post("/api/v1/session", { data: { role: "MANAGER" } });
   await page.goto("/loans");
+  await page.getByPlaceholder("Nhập mã 6 chữ số").fill("100992");
+  await expect(page.getByText("1.442.385.000 ₫", { exact: true })).toBeVisible({
+    timeout: 15000,
+  });
+  await page.getByText("Xem ví dụ giao dịch mô phỏng").click();
   await page.getByRole("button", { name: "KV-2068" }).click();
   await page.getByText("Xem lịch thanh toán").click();
   await expect(page.getByText("GD-2068-12")).toBeVisible();

@@ -2,6 +2,9 @@
 
 import hashlib
 import os
+import subprocess
+import tempfile
+import zlib
 from pathlib import Path
 
 import psycopg
@@ -32,6 +35,7 @@ def restore(conn, root=ROOT):
             for part, content in cur:
                 if part != count:
                     raise RuntimeError("Missing asset block")
+                content = zlib.decompress(content)
                 out.write(content)
                 digest.update(content)
                 count += 1
@@ -41,6 +45,52 @@ def restore(conn, root=ROOT):
         if not expected or not count or digest.hexdigest() != expected[0]:
             raise RuntimeError(f"Invalid asset: {name}")
         tmp.replace(path)
+
+
+def bootstrap(conn):
+    if conn.execute("SELECT to_regclass('alembic_version')").fetchone()[0]:
+        return
+    # Only an operator-prepared, pinned backup may initialize an empty database.
+    expected = os.environ.get("LENDING_BACKUP_SHA256")
+    if (
+        not expected
+        or not conn.execute("SELECT to_regclass('lending_bootstrap')").fetchone()[0]
+    ):
+        raise RuntimeError("Database not initialized")
+    with tempfile.NamedTemporaryFile() as dump:
+        with conn.cursor(name="backup") as cur:
+            cur.execute("SELECT content FROM lending_bootstrap ORDER BY part")
+            for (block,) in cur:
+                dump.write(block)
+        dump.seek(0)
+        if hashlib.file_digest(dump, "sha256").hexdigest() != expected:
+            raise RuntimeError("Backup digest mismatch")
+        db = psycopg.conninfo.conninfo_to_dict(os.environ["DATABASE_URL"])
+        print("Restoring verified PostgreSQL snapshot", flush=True)
+        subprocess.run(
+            [
+                "pg_restore",
+                "--single-transaction",
+                "--no-owner",
+                "--no-acl",
+                "-d",
+                db["dbname"],
+                dump.name,
+            ],
+            check=True,
+            env={
+                "PATH": os.environ["PATH"],
+                "PGHOST": db["host"],
+                "PGUSER": db["user"],
+                "PGPASSWORD": db["password"],
+                "PGPORT": db.get("port", "5432"),
+            },
+        )
+    if conn.execute("SELECT count(*) FROM replay_record").fetchone()[0] != 278232:
+        raise RuntimeError("Incorrect record count")
+    conn.execute("DROP TABLE lending_bootstrap")
+    conn.commit()
+    print("Database restored", flush=True)
 
 
 def main():
@@ -54,6 +104,7 @@ def main():
         if len(os.environ.get(f"LENDING_{role}_SHA256", "")) != 64:
             raise RuntimeError("Configure all role keys before deployment")
     with psycopg.connect(os.environ["DATABASE_URL"], connect_timeout=15) as conn:
+        bootstrap(conn)
         if conn.execute("SELECT version_num FROM alembic_version").fetchone() != (
             "0004_workflow",
         ):

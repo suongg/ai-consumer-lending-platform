@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import zlib
 
 import psycopg
 
@@ -9,8 +10,6 @@ from .cloud import ASSETS, ROOT
 
 
 def seed(conn):
-    if conn.execute("SELECT count(*) FROM replay_record").fetchone()[0] != 278232:
-        raise ValueError("Restore the Home Credit database before uploading assets")
     conn.execute(
         "CREATE TABLE lending_manifest(filename text PRIMARY KEY, digest text NOT NULL)"
     )
@@ -27,7 +26,7 @@ def seed(conn):
             ) as cp:
                 cp.set_types(["text", "int4", "bytea"])
                 for i, block in enumerate(iter(lambda: f.read(512 * 1024), b"")):
-                    cp.write_row((name, i, block))
+                    cp.write_row((name, i, zlib.compress(block, 2)))
         print("Stored", name, flush=True)
 
 
