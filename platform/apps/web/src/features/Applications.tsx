@@ -10,6 +10,8 @@ type RecordData = {
   inputs: Record<string, number>;
   prediction: {
     pd: number;
+    history_source?: string;
+    history_groups?: string[];
     term?: {
       term_point: number;
       term_lower: number;
@@ -95,6 +97,7 @@ export function Applications() {
               const body: Record<string, unknown> = {};
               const features: Record<string, string | number> = {};
               for (const [k, x] of values) {
+                if (k === "historyMode" || k === "rawHistory") continue;
                 if (k.startsWith("feature:")) {
                   if (x !== "")
                     features[k.slice(8)] =
@@ -110,6 +113,17 @@ export function Applications() {
               fail("");
               key.current ||= crypto.randomUUID();
               try {
+                if (values.get("historyMode") === "empty")
+                  body.no_history = true;
+                if (values.get("historyMode") === "raw") {
+                  const file = values.get("rawHistory") as File;
+                  if (file.size > 8000000)
+                    throw Error("Giới hạn 8 MB cho giao dịch gốc.");
+                  const raw = JSON.parse(await file.text());
+                  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+                    throw Error("Tệp phải chứa 6 bảng giao dịch.");
+                  body.history = raw;
+                }
                 const r = await api<RecordData>("/applications", {
                   method: "POST",
                   headers: {
@@ -239,6 +253,18 @@ export function Applications() {
                   fmt(p.recommended),
                   "Số kịch bản",
                   fmt(p.scenarios),
+                  "Nguồn lịch sử",
+                  (
+                    {
+                      RAW_CUSTOMER: "Giao dịch từ tệp",
+                      RAW_NB01: "CSV gốc NB01",
+                      NB01_SNAPSHOT: "Bảng kết quả NB01",
+                      NO_HISTORY: "Chưa có giao dịch",
+                      UNKNOWN: "Chưa có thông tin",
+                    } as Record<string, string>
+                  )[p.history_source || ""] || "Phiên bản trước",
+                  "Nhóm có dữ liệu",
+                  p.history_groups?.join(", ") || "—",
                   "Đặc trưng có giá trị",
                   p.features + " / " + p.total,
                 ]}

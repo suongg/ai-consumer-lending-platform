@@ -52,6 +52,7 @@ docker compose --env-file .env -f infra/compose.yaml up -d db
 ./.venv/Scripts/alembic.exe -c db/alembic.ini upgrade head
 ./.venv/Scripts/python.exe -m backend.import_replay
 ./.venv/Scripts/python.exe -m backend.export_model
+./.venv/Scripts/python.exe -m backend.import_history --raw ../home-credit-default-risk.zip
 ./.venv/Scripts/python.exe -m backend.check_inference
 ./.venv/Scripts/python.exe -m unittest discover -s tests/integration -v
 ~~~

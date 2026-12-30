@@ -115,7 +115,31 @@ class TestReplay(unittest.TestCase):
                         r.json()["reference"],
                         [a["reference"] for a in c.get("applications").json()],
                     )
-                    payload.update(income=1, reference=uuid4().hex)
+                    payload.update(history_id=100992, reference=uuid4().hex)
+                    headers["Idempotency-Key"] = str(uuid4())
+                    response = submit()
+                    self.assertEqual(response.status_code, 201, response.text)
+                    self.assertIn(
+                        response.json()["prediction"]["history_source"],
+                        ["RAW_NB01", "NB01_SNAPSHOT"],
+                    )
+                    self.assertTrue(response.json()["prediction"]["history_groups"])
+                    payload.update(
+                        history_id=None,
+                        history={
+                            k: []
+                            for k in c.get("applications/schema").json()["sources"]
+                        },
+                        reference=uuid4().hex,
+                    )
+                    headers["Idempotency-Key"] = str(uuid4())
+                    raw = submit()
+                    self.assertEqual(raw.status_code, 201, raw.text)
+                    self.assertNotIn("history", raw.json()["inputs"])
+                    self.assertEqual(
+                        raw.json()["prediction"]["history_source"], "RAW_CUSTOMER"
+                    )
+                    payload.update(income=1, history=None, reference=uuid4().hex)
                     self.assertEqual(submit().status_code, 409)
                     headers["Idempotency-Key"] = str(uuid4())
                     self.assertEqual(submit().json()["prediction"]["action"], "REVIEW")

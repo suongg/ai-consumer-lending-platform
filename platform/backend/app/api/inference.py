@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
 from packages.lending_engine.features.contract import BASE, DERIVED, prepare
+from packages.lending_engine.features.history import SOURCES, from_records, lookup
 from packages.lending_engine.inference import bundle as risk_bundle
 from packages.lending_engine.inference import score
 
@@ -25,6 +26,9 @@ Actor = Depends(me)
 class Application(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     reference: str = Field(min_length=3, max_length=40, pattern=r"^[a-zA-Z0-9_-]+$")
+    history_id: int | None = Field(default=None, gt=0, le=2147483647)
+    history: dict[str, list[dict[str, int | float | str | None]]] | None = None
+    no_history: bool = False
     credit: Amount
     income: Amount
     goods: Amount
@@ -43,6 +47,8 @@ def schema(user=Actor):
     data, _, _ = risk_bundle()
     return {
         "columns": data["cols"],
+        "history": data["cols"][126:],
+        "sources": SOURCES,
         "categories": data["cats"],
         "base": BASE,
         "derived": sorted(DERIVED),
@@ -70,7 +76,7 @@ def create(
     db=Database,
 ):
     allow(user, "OFFICER")
-    payload = body.model_dump()
+    payload = body.model_dump(exclude={"history"})
     ref = "NEW-" + body.reference.upper()
     digest = hashlib.sha256(body.model_dump_json().encode()).hexdigest()
     values = {
@@ -99,10 +105,35 @@ def create(
     try:
         data, _, _ = risk_bundle()
         try:
+            names = data["cols"][126:]
+            if payload["features"].keys() & set(names):
+                raise ValueError("Không nhập trực tiếp các biến lịch sử.")
+            if (
+                sum(
+                    [
+                        body.history_id is not None,
+                        body.history is not None,
+                        body.no_history,
+                    ]
+                )
+                > 1
+            ):
+                raise ValueError("Chỉ chọn một nguồn lịch sử.")
+            if body.history is not None:
+                hist, source = from_records(body.history, names)
+            elif body.history_id is not None or body.no_history:
+                hist, source = lookup(body.history_id, names)
+            else:
+                hist, source = {k: None for k in names}, "UNKNOWN"
+            payload["features"].update(hist)
             prepare(payload, data)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         prediction = score(payload)
+        prediction["history_source"] = source
+        prediction["history_groups"] = [
+            k[4:] for k, v in hist.items() if k.startswith("HAS_") and v == 1
+        ]
     except (OSError, ValueError, KeyError, RuntimeError) as exc:
         raise HTTPException(
             503, "Mô hình chưa sẵn sàng. Kiểm tra backend.export_model."

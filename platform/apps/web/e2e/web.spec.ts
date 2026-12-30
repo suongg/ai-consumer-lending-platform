@@ -76,7 +76,7 @@ test("Form NB01 nhập đủ cột và bỏ qua nhãn đích", async ({ page }) 
   await page.goto("/customers");
   await page.getByText("Hồ sơ mới · AI", { exact: true }).click();
   await page.getByText("+ Tạo hồ sơ mới", { exact: true }).click();
-  await expect(page.locator("[name^='feature:']")).toHaveCount(183, {
+  await expect(page.locator("[name^='feature:']")).toHaveCount(111, {
     timeout: 20000,
   });
   await expect(page.locator("[name=periods]")).toHaveCount(0);
@@ -113,7 +113,7 @@ test("Form NB01 nhập đủ cột và bỏ qua nhãn đích", async ({ page }) 
     await page.setViewportSize({ width, height: 860 });
     await page
       .locator("summary")
-      .filter({ hasText: "Lịch sử tín dụng" })
+      .filter({ hasText: "Thông tin khách hàng" })
       .click();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),

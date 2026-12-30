@@ -3,6 +3,8 @@ import { useData } from "@/lib/api/useData";
 
 type Schema = {
   columns: string[];
+  history: string[];
+  sources: Record<string, string>;
   categories: Record<string, string[]>;
   base: Record<string, string>;
   derived: string[];
@@ -21,6 +23,7 @@ const labels: Record<string, string> = {
 };
 export function FeatureInputs({ busy }: { busy: boolean }) {
   const { data, error } = useData<Schema>("/applications/schema");
+  const [source, choose] = useState("unknown");
   const [search, filter] = useState(""),
     [status, set] = useState(""),
     [invalid, block] = useState(false);
@@ -34,18 +37,18 @@ export function FeatureInputs({ busy }: { busy: boolean }) {
     "Thông tin khách hàng",
     "Nhà ở và khu vực",
     "Giấy tờ và tra cứu tín dụng",
-    "Lịch sử tín dụng · NB01",
   ];
   const group = (k: string) =>
-    data.columns.indexOf(k) >= 126
-      ? 3
-      : /^FLAG_DOCUMENT|^AMT_REQ/.test(k)
-        ? 2
-        : /_AVG$|_MODE$|_MEDI$|REGION|CITY/.test(k)
-          ? 1
-          : 0;
+    /^FLAG_DOCUMENT|^AMT_REQ/.test(k)
+      ? 2
+      : /_AVG$|_MODE$|_MEDI$|REGION|CITY/.test(k)
+        ? 1
+        : 0;
   const keys = data.columns.filter(
-    (k) => !data.derived.includes(k) && !(k in data.base),
+    (k) =>
+      !data.history.includes(k) &&
+      !data.derived.includes(k) &&
+      !(k in data.base),
   );
   return (
     <fieldset
@@ -57,8 +60,8 @@ export function FeatureInputs({ busy }: { busy: boolean }) {
       <h3>Đặc trưng bổ sung · NB01</h3>
       <p>
         Nhập theo nhóm hoặc chọn tệp JSON một dòng có tên cột NB01. Tệp chỉ được
-        đọc trong trình duyệt. Bỏ trống trường chưa biết. Các biến lịch sử cần
-        số liệu đã tổng hợp.
+        đọc trong trình duyệt. Bỏ trống trường chưa biết. Hệ thống bỏ qua các
+        biến lịch sử tính sẵn trong tệp này.
       </p>
       <div className="fields">
         <label>
@@ -111,10 +114,11 @@ export function FeatureInputs({ busy }: { busy: boolean }) {
                   },
                 );
                 for (const [field, v] of updates) field.value = v;
+                choose("unknown");
                 set(
                   "Đã nhập " +
                     updates.filter(([, v]) => v !== "").length +
-                    " trường. Mã định danh và nhãn gốc được bỏ qua.",
+                    " trường. Chọn nguồn lịch sử bên dưới để bổ sung 72 biến.",
                 );
                 block(false);
               } catch (err) {
@@ -136,6 +140,62 @@ export function FeatureInputs({ busy }: { busy: boolean }) {
         </label>
       </div>
       {status && <p role={invalid ? "alert" : "status"}>{status}</p>}
+      <section
+        className="stack"
+        style={{ background: "#f1f6ff", borderRadius: 14, padding: 16 }}
+      >
+        <h3>Lịch sử tín dụng · 72 đặc trưng tự động</h3>
+        <label>
+          Nguồn lịch sử
+          <select
+            name="historyMode"
+            value={source}
+            onChange={(e) => choose(e.target.value)}
+          >
+            <option value="unknown">Chưa có thông tin</option>
+            <option value="id">Tra cứu theo SK_ID_CURR</option>
+            <option value="raw">Giao dịch gốc của một khách hàng</option>
+            <option value="empty">Đã xác nhận chưa có giao dịch</option>
+          </select>
+        </label>
+        {source === "id" && (
+          <label>
+            Mã lịch sử Home Credit
+            <input
+              name="history_id"
+              type="number"
+              min="1"
+              max="2147483647"
+              required
+              placeholder="VD: 100992"
+            />
+            <small>Chỉ dùng mã của chính hồ sơ đang nhập.</small>
+          </label>
+        )}
+        {source === "raw" && (
+          <>
+            <label>
+              JSON giao dịch gốc
+              <input name="rawHistory" type="file" accept=".json" required />
+            </label>
+            <details>
+              <summary>Cấu trúc 6 bảng nguồn</summary>
+              <p>
+                Mỗi khóa chứa một mảng giao dịch. Dùng [] nếu bảng không có bản
+                ghi. Tối đa 20.000 dòng, 8 MB.
+              </p>
+              {Object.entries(data.sources).map(([key, fields]) => (
+                <p key={key} style={{ overflowWrap: "anywhere" }}>
+                  <strong>{key}</strong> · {fields}
+                </p>
+              ))}
+            </details>
+          </>
+        )}
+        {source === "unknown" && (
+          <small>Các trường lịch sử sẽ được giữ trống.</small>
+        )}
+      </section>
       {groups.map((title, i) => {
         const list = keys.filter((k) => group(k) === i);
         const match = (k: string) =>
