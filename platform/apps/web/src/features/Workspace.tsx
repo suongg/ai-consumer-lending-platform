@@ -1,5 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
+import { GoogleLogin } from "./GoogleLogin";
 import { useState } from "react";
 import { Logo, Shell } from "@/components/Shell";
 import { Card } from "@/components/UI";
@@ -13,6 +14,36 @@ function Login() {
   const [visible, reveal] = useState(false);
   const [error, fail] = useState(""),
     [busy, set] = useState(false);
+  function finish(role: keyof typeof roles) {
+    const next = new URLSearchParams(location.search).get("next") || "";
+    location.replace(
+      /^\/(customers|cases|reviews|runs)\/\d{6,10}(\/\w+)?$/.test(next) &&
+        ["MANAGER", "OFFICER"].includes(role)
+        ? next
+        : path({ MANAGER: 16, OFFICER: 2, EXECUTIVE: 17, ADMIN: 20 }[role]),
+    );
+  }
+  async function googleLogin(credential: string) {
+    if (busy) return;
+    set(true);
+    fail("");
+    try {
+      const { role } = await api<{ role: keyof typeof roles }>(
+        "/google/session",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ credential, portal }),
+        },
+      );
+      finish(role);
+    } catch {
+      fail(
+        "Không đăng nhập được. Kiểm tra email đã đăng ký và cổng truy cập hoặc tải lại trang.",
+      );
+      set(false);
+    }
+  }
   return (
     <main id="space" className="private">
       <div className="login">
@@ -45,19 +76,7 @@ function Login() {
                     }),
                   },
                 );
-                const next =
-                  new URLSearchParams(location.search).get("next") || "";
-                location.replace(
-                  /^\/(customers|cases|reviews|runs)\/\d{6,10}(\/\w+)?$/.test(
-                    next,
-                  ) && ["MANAGER", "OFFICER"].includes(role)
-                    ? next
-                    : path(
-                        { MANAGER: 16, OFFICER: 2, EXECUTIVE: 17, ADMIN: 20 }[
-                          role
-                        ],
-                      ),
-                );
+                finish(role);
               } catch (error) {
                 fail(
                   error instanceof Error && error.message === "401"
@@ -108,6 +127,7 @@ function Login() {
             </button>
             {error && <p role="alert">{error}</p>}
           </form>
+          <GoogleLogin login={googleLogin} />
         </Card>
       </div>
     </main>

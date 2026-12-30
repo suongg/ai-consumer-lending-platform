@@ -170,6 +170,7 @@ function Reports({ n }: { n: number }) {
     </>
   );
 }
+import { Access } from "./Access";
 function System({ n }: { n: number }) {
   const { data, error } = useData<
     (Metric & { manifest: Record<string, string[]> })[]
@@ -188,19 +189,7 @@ function System({ n }: { n: number }) {
         ]}
       />
     );
-  return n === 20 ? (
-    <Card heading="Tài khoản hệ thống">
-      <Table
-        cols={["Tên hiển thị", "Vai trò", "Đơn vị", "Trạng thái"]}
-        items={data.map((x) => [
-          x.display_name,
-          x.role,
-          x.unit,
-          x.active ? "Hoạt động" : "Đã khóa",
-        ])}
-      />
-    </Card>
-  ) : (
+  return (
     <Card heading={a.manifest_uri + " · " + a.status}>
       <p>SHA-256 · {a.digest}</p>
       <Table
@@ -292,8 +281,8 @@ function History({ n, sk }: Page) {
         }
       >
         <p>
-          Dữ liệu lịch sử tại thời điểm lập hồ sơ. Các khoản vay
-          mới trong ứng dụng chưa được giải ngân.
+          Dữ liệu lịch sử tại thời điểm lập hồ sơ. Các khoản vay mới trong ứng
+          dụng chưa được giải ngân.
         </p>
         <div className="filters search">
           <label>
@@ -432,6 +421,7 @@ export function Dashboard({ n, sk }: Page) {
         </details>
       </>
     );
+  if (n === 20) return <Access />;
   if (n >= 17)
     return (
       <>

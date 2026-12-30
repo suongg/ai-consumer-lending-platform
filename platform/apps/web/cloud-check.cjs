@@ -108,6 +108,43 @@ const roles = Object.fromEntries(
           await p.locator("main").innerText(),
           /Kết quả nghiên cứu đã lưu|Chỉ dùng để nghiên cứu|FLAG_OWN_REALTY|Không thể xử lý|Đang tải|Chưa kết nối|không có quyền/i,
         );
+        if (n === 20) {
+          const click = async (name) =>
+            p.getByRole("button", { name, exact: true }).first().click();
+          const modal = p.getByRole("dialog");
+          await p.getByText("Tài khoản hệ thống", { exact: true }).waitFor();
+          assert.equal((await p.locator(".iamRow").count()) >= 4, true);
+          for (const width of [390, 1366]) {
+            await p.setViewportSize({ width, height: 820 });
+            for (const button of [
+              "Tạo tài khoản",
+              "Phân quyền",
+              "Khóa",
+              "Cấu hình Google",
+            ]) {
+              await click(button);
+              await modal.waitFor();
+              assert.equal(
+                await modal.evaluate(
+                  (el) => el.scrollWidth <= el.clientWidth + 1,
+                ),
+                true,
+                button + " overflow " + width,
+              );
+              if (button === "Cấu hình Google")
+                assert.match(
+                  await modal.locator("input").inputValue(),
+                  /^$|\.apps\.googleusercontent\.com$/,
+                );
+              if (button === "Tạo tài khoản")
+                assert.equal(await modal.locator("select option").count(), 4);
+              if (button === "Khóa") await click("Hủy");
+              else await p.keyboard.press("Escape");
+              await modal.waitFor({ state: "hidden" });
+            }
+          }
+          console.log("Admin controls passed at 390 and 1366");
+        }
         count++;
       }
       assert.deepEqual(errors, []);
