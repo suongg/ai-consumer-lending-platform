@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tổng quan · Chi nhánh Quận 1</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="icons.js"></script>
+<script defer src="app.js"></script>
+<link rel="stylesheet" href="workspace.css">
+<script defer src="screens.js"></script>
+<script defer src="workspace.js"></script>
+</head>
+<body>
+<nav aria-label="Điều hướng chính">
+ <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path fill="currentColor" d="M4 26V6h5l13 12V6h6v20h-5L10 14v12Z"/></svg></div>
+ <a href="#overview" data-icon="LayoutGrid">Tổng quan</a>
+ <a href="#queue" data-icon="ClipboardList">Hàng đợi</a>
+ <a href="#report" data-icon="ChartNoAxesCombined">Báo cáo</a>
+ <a href="../Desktop-v3/index.html" data-icon="PanelsTopLeft">22 màn hình</a>
+ <div class="avatar" title="Tài khoản mô phỏng">MA</div>
+</nav>
+<main>
+<header>
+ <div class="top"><strong data-icon="Landmark">Chi nhánh Quận 1</strong><span class="demo">Mô phỏng</span>
+ <span class="date" data-icon="CalendarDays">07 – 13/12/2026</span></div>
+ <div class="hero">
+  <div><h1>Tổng quan</h1><div class="summary"><b>128</b> hồ sơ chờ xử lý</div>
+  <div class="urgent"><button data-status="late" data-icon="CircleAlert">12 quá hạn</button><button data-status="soon" data-icon="Clock">28 sắp đến hạn</button></div></div>
+  <a class="cta" href="#queue">Mở hàng đợi <span data-icon="ArrowRight"></span></a>
+ </div>
+</header>
+<section id="metrics" aria-label="Chỉ số tuần"></section>
+<section class="panel" id="work">
+ <div class="tools">
+  <h2>Hồ sơ ưu tiên</h2>
+  <div class="segment" role="radiogroup" aria-label="Thời hạn">
+   <button role="radio" value="all">Tất cả</button><button role="radio" value="late">Quá hạn</button><button role="radio" value="soon">Sắp đến hạn</button>
+  </div>
+  <label data-icon="Search"><input type="search" aria-label="Tìm mã hồ sơ, khách hàng hoặc người phụ trách" placeholder="Tìm mã, tên, phụ trách…" autocomplete="off"></label>
+ </div>
+ <table aria-label="Hồ sơ mẫu">
+  <thead><tr><th>Khách hàng</th><th>Vốn cơ sở</th><th>Rủi ro gốc</th><th>Khuyến nghị AI</th><th>Phụ trách</th><th aria-sort="ascending"><button id="sort">Thời hạn</button></th><th aria-label="Chi tiết"></th></tr></thead>
+  <tbody></tbody>
+ </table>
+ <div id="empty" hidden>Không có hồ sơ mẫu phù hợp. <button>Xóa bộ lọc</button></div>
+ <footer><span role="status"></span><a href="#queue">Xem hàng đợi <span data-icon="ArrowRight"></span></a></footer>
+</section>
+<section id="reports" aria-label="Báo cáo">
+ <article class="panel"><h2>Khuyến nghị AI</h2><p id="chartLabel"></p><div id="chart"></div></article>
+ <article class="panel"><h2>Lợi nhuận ròng</h2><p>Tuần 07 – 13/12/2026</p>
+ <div class="amount">2,48 tỷ ₫ <small>95,4% kế hoạch</small></div>
+ <progress value="248" max="260" aria-label="Tiến độ lợi nhuận tuần"></progress>
+ <p>Còn 120 triệu ₫ để đạt 2,60 tỷ ₫</p></article>
+ <article class="panel"><h2>Chất lượng dự báo</h2><p>Home Credit · 55.647 hồ sơ kiểm tra</p>
+ <dl><dt>AUC</dt><dd>0,7836</dd><dt>AI dự báo</dt><dd>8,36%</dd><dt>Quan sát</dt><dd>8,35%</dd></dl></article>
+</section>
+<p class="note">Dữ liệu mô phỏng · Cập nhật lúc 16:30, 13/12/2026 · Sắp đến hạn khi còn dưới 60 phút</p>
+</main>
+<main id="space" hidden></main><div id="toast" role="status" hidden></div><dialog aria-labelledby="title"><form method="dialog"><button aria-label="Đóng" data-icon="X"></button></form><div id="detail"></div></dialog>
+</body></html>

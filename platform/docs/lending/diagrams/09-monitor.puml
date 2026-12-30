@@ -1,0 +1,42 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam ArrowColor #075869
+skinparam defaultTextAlignment center
+skinparam BackgroundColor #FFFFFF
+skinparam classBackgroundColor #E5F6F4
+skinparam classBorderColor #075869
+skinparam activityBackgroundColor #DDF6F2
+skinparam activityBorderColor #075869
+skinparam sequenceParticipantBackgroundColor #C8F1F0
+skinparam sequenceParticipantBorderColor #075869
+skinparam usecaseBackgroundColor #E5F6F4
+skinparam usecaseBorderColor #075869
+skinparam nodesep 38
+skinparam ranksep 48
+participant "Core / simulator" as Core
+control Inbox
+database DB
+control "Tổng hợp" as BI
+actor "Quản lý" as Q
+actor "Lãnh đạo" as L
+Core -> Inbox : eventId, loanRef, time, type, amount, unit
+Inbox -> DB : Ghi nguồn + eventId duy nhất
+alt đã nhận
+Inbox --> Core : ACK, không cộng lại
+else thiếu liên kết hoặc lệch tiền
+Inbox -> DB : Cách ly và mở lỗi đối soát
+else hợp lệ
+Inbox -> DB : Loan / lịch trả / payment / bút toán
+Inbox --> Core : ACK sau commit
+BI -> DB : Tính ngày trễ, dư nợ, cảnh báo
+BI -> DB : Đối soát tổng, đóng snapshot theo kỳ
+end
+Q -> BI : Xem cảnh báo đơn vị
+BI --> Q : Danh sách theo quyền, thời điểm dữ liệu
+L -> BI : Lọc kỳ và nhóm giải ngân
+BI --> L : Thực tế, dự phóng, độ phủ, sai lệch
+@enduml

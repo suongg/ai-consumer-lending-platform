@@ -1,0 +1,101 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam ArrowColor #075869
+skinparam defaultTextAlignment center
+skinparam BackgroundColor #FFFFFF
+skinparam classBackgroundColor #E5F6F4
+skinparam classBorderColor #075869
+skinparam activityBackgroundColor #DDF6F2
+skinparam activityBorderColor #075869
+skinparam sequenceParticipantBackgroundColor #C8F1F0
+skinparam sequenceParticipantBorderColor #075869
+skinparam usecaseBackgroundColor #E5F6F4
+skinparam usecaseBorderColor #075869
+skinparam nodesep 38
+skinparam ranksep 48
+entity Offer {
+* id : uuid <<PK>>
+}
+entity Loan {
+* id : uuid <<PK>>
+--
+* offer_id : uuid <<FK,UQ>>
+* core_ref : text <<UQ>>
+* principal : numeric
+* unit : text
+* funded_at : timestamp
+* status : enum
+}
+entity Instalment {
+* id : uuid <<PK>>
+--
+* loan_id : uuid <<FK>>
+* due_on : date
+* due_principal : numeric
+* due_interest : numeric
+}
+entity Payment {
+* id : uuid <<PK>>
+--
+* loan_id : uuid <<FK>>
+* event_id : uuid <<FK,UQ>>
+* received_at : timestamp
+* amount : numeric
+}
+entity Allocation {
+* payment_id : uuid <<PK,FK>>
+* instalment_id : uuid <<PK,FK>>
+--
+* principal : numeric
+* interest : numeric
+* fee : numeric
+}
+entity SourceEvent {
+* id : uuid <<PK>>
+--
+* source : text
+* external_id : text
+* occurred_at : timestamp
+* status : enum
+}
+entity LedgerEntry {
+* id : uuid <<PK>>
+--
+* loan_id : uuid <<FK>>
+* event_id : uuid <<FK>>
+* category : enum
+* signed_value : numeric
+* booked_on : date
+}
+entity Alert {
+* id : uuid <<PK>>
+--
+* loan_id : uuid <<FK>>
+* dpd : int
+* status : enum
+owner_id : uuid <<FK>>
+}
+entity LoanSnapshot {
+* loan_id : uuid <<PK,FK>>
+* as_of : date <<PK>>
+* revision : int <<PK>>
+--
+* outstanding : numeric
+* dpd : int
+net_result : numeric
+}
+Offer ||--o| Loan
+Loan ||--o{ Instalment
+Loan ||--o{ Payment
+Payment ||--o{ Allocation
+Instalment ||--o{ Allocation
+SourceEvent ||--o| Payment
+SourceEvent ||--o{ LedgerEntry
+Loan ||--o{ LedgerEntry
+Loan ||--o{ Alert
+Loan ||--o{ LoanSnapshot
+@enduml

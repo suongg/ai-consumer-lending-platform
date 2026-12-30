@@ -1,0 +1,67 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam ArrowColor #075869
+skinparam defaultTextAlignment center
+skinparam BackgroundColor #FFFFFF
+skinparam classBackgroundColor #E5F6F4
+skinparam classBorderColor #075869
+skinparam activityBackgroundColor #DDF6F2
+skinparam activityBorderColor #075869
+skinparam sequenceParticipantBackgroundColor #C8F1F0
+skinparam sequenceParticipantBorderColor #075869
+skinparam usecaseBackgroundColor #E5F6F4
+skinparam usecaseBorderColor #075869
+skinparam nodesep 38
+skinparam ranksep 48
+|Quản lý|
+start
+:Nhận việc và đối chiếu phiên bản;
+if (Thiếu thông tin?) then (có)
+:Yêu cầu bổ sung kèm danh sách trường;
+|Nhân viên|
+:Tạo phiên bản mới và phân tích lại;
+stop
+endif
+|Quản lý|
+if (Vượt quyền hoặc tự duyệt?) then (có)
+:Chuyển người đủ quyền;
+stop
+endif
+:Chọn theo AI hoặc quyết định thủ công;
+:Ghi căn cứ, số tiền và xác nhận;
+|API|
+:Khóa hồ sơ và kiểm tra lại thẩm quyền;
+if (Xung đột?) then (có)
+:Trả 409 và tải bản mới;
+stop
+endif
+:Ghi quyết định, lịch sử và đóng việc;
+if (Không cấp?) then (có)
+:Đóng từ chối;
+stop
+endif
+|Nhân viên|
+:Lấy báo giá khớp quyết định;
+if (Thiếu hoặc hết hạn?) then (có)
+:Chặn gửi và yêu cầu cập nhật;
+stop
+endif
+:Trình bày bản tư vấn;
+|Khách hàng|
+if (Đã phản hồi?) then (chưa)
+:Chờ đến hạn;
+stop
+endif
+if (Đồng ý?) then (có)
+|Nhân viên|
+:Ghi nhận và chờ Core xác nhận;
+else (không)
+|Nhân viên|
+:Ghi từ chối và đóng hồ sơ;
+endif
+stop
+@enduml

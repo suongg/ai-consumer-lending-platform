@@ -1,0 +1,89 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam ArrowColor #075869
+skinparam defaultTextAlignment center
+skinparam BackgroundColor #FFFFFF
+skinparam classBackgroundColor #E5F6F4
+skinparam classBorderColor #075869
+skinparam activityBackgroundColor #DDF6F2
+skinparam activityBorderColor #075869
+skinparam sequenceParticipantBackgroundColor #C8F1F0
+skinparam sequenceParticipantBorderColor #075869
+skinparam usecaseBackgroundColor #E5F6F4
+skinparam usecaseBorderColor #075869
+skinparam nodesep 38
+skinparam ranksep 48
+hide empty members
+class AnalysisService {
++execute(input: Snapshot, bundle: Bundle): Result
+}
+interface AnalysisPort {
++evaluate(input: Snapshot, bundle: Bundle): Result
+}
+class ReplayAdapter {
++lookup(dataset, customerKey): Result
+}
+class InferenceAdapter {
++evaluate(input: Snapshot, bundle: Bundle): Result
+}
+class RiskEstimator {
++predictCalibrated(features): Probability
+}
+class TermEstimator {
++distribution(credit, payment): Distribution
+}
+class ScenarioEngine {
++simulate(input, risk, term): Matrix
+}
+class SupportGate {
++filter(matrix): EligibleSet
+}
+interface SelectionPolicy {
++choose(eligible: EligibleSet): Recommendation
+}
+class MinimaxRegret {
++choose(eligible: EligibleSet): Recommendation
+}
+class EvidenceService {
++compare(action, matrix): Evidence
+}
+class DecisionService {
++record(command, actor, revision): Decision
+}
+class AuthorityPolicy {
++check(actor, case, amount): Verdict
+}
+class Result {
++runId: UUID
++action: Action
++reason: Code
+}
+class Alternative {
++ratio: Decimal
++supported: Boolean
++maxRegret: Decimal
+}
+AnalysisService ..> AnalysisPort
+AnalysisPort <|.. ReplayAdapter
+AnalysisPort <|.. InferenceAdapter
+InferenceAdapter --> RiskEstimator
+InferenceAdapter --> TermEstimator
+InferenceAdapter --> ScenarioEngine
+InferenceAdapter --> SupportGate
+InferenceAdapter --> SelectionPolicy
+SelectionPolicy <|.. MinimaxRegret
+InferenceAdapter --> EvidenceService
+AnalysisPort ..> Result
+Result "1" *-- "0..7" Alternative
+DecisionService ..> Result
+DecisionService --> AuthorityPolicy
+RiskEstimator -[hidden]down-> ScenarioEngine
+ScenarioEngine -[hidden]down-> SelectionPolicy
+TermEstimator -[hidden]down-> SupportGate
+SupportGate -[hidden]down-> EvidenceService
+ReplayAdapter -[hidden]down-> DecisionService
+@enduml

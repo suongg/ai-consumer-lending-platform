@@ -1,0 +1,48 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam ArrowColor #075869
+skinparam defaultTextAlignment center
+skinparam BackgroundColor #FFFFFF
+skinparam classBackgroundColor #E5F6F4
+skinparam classBorderColor #075869
+skinparam activityBackgroundColor #DDF6F2
+skinparam activityBorderColor #075869
+skinparam sequenceParticipantBackgroundColor #C8F1F0
+skinparam sequenceParticipantBorderColor #075869
+skinparam usecaseBackgroundColor #E5F6F4
+skinparam usecaseBorderColor #075869
+skinparam nodesep 38
+skinparam ranksep 48
+start
+:NB01 · Chốt schema, mốc thời gian,\n198 biến và chia tập theo khách;
+fork
+:NB02 · LightGBM + Platt;
+:PD tại hợp đồng gốc;
+fork again
+:NB02B · CatBoost đa lớp;
+:Phân phối kỳ hạn và kiểm tra support;
+end fork
+:NB03 · Dựng 7 hành động,\nkiểm tra từng mức, tính utility;
+if (Đủ điều kiện so sánh?) then (có)
+:NB04 · Minimax trên 87 kịch bản;
+if (Giảm?) then (có)
+:NB05 · Đếm thắng, hòa, thua\nso với KEEP và NO_LOAN;
+else (không)
+:Giữ KEEP hoặc NO_LOAN;
+endif
+else (không)
+:REVIEW với mã lý do;
+endif
+:NB06 · E8 từng hồ sơ, E7 danh mục,\nE9 mô phỏng theo giả định;
+:Đối chiếu adapter với kết quả chuẩn;
+if (Sai lệch ngoài ngưỡng?) then (có)
+:Chặn phát hành, giữ bản cũ;
+else (không)
+:Đề nghị phê chuẩn bundle;
+endif
+stop
+@enduml

@@ -1,0 +1,17 @@
+.agents/
+.env
+.env.*
+!.env.example
+*.zip
+*.pdf
+*.docx
+/*.ipynb
+*.joblib
+*.parquet
+*.cbm
+*.pkl
+.ruff_cache/
+__pycache__/
+*.log
+*.pem
+*.key

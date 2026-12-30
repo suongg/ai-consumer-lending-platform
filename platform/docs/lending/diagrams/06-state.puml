@@ -1,0 +1,40 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam ArrowColor #075869
+skinparam defaultTextAlignment center
+skinparam BackgroundColor #FFFFFF
+skinparam classBackgroundColor #E5F6F4
+skinparam classBorderColor #075869
+skinparam activityBackgroundColor #DDF6F2
+skinparam activityBorderColor #075869
+skinparam sequenceParticipantBackgroundColor #C8F1F0
+skinparam sequenceParticipantBorderColor #075869
+skinparam usecaseBackgroundColor #E5F6F4
+skinparam usecaseBorderColor #075869
+skinparam nodesep 38
+skinparam ranksep 48
+[*] --> DRAFT
+DRAFT --> ANALYZING : đủ đầu vào
+ANALYZING --> READY : có hành động
+ANALYZING --> IN_REVIEW : REVIEW
+ANALYZING --> FAILED : lỗi kỹ thuật
+FAILED --> ANALYZING : thử lại
+READY --> IN_REVIEW : trình duyệt
+READY --> DRAFT : sửa
+IN_REVIEW --> NEEDS_INFO : yêu cầu bổ sung
+NEEDS_INFO --> DRAFT : bản mới
+IN_REVIEW --> DECLINED : không cấp
+IN_REVIEW --> APPROVED : duyệt số tiền
+APPROVED --> OFFERED : báo giá hợp lệ
+OFFERED --> APPROVED : hết hạn, lấy lại giá
+OFFERED --> REFUSED : khách từ chối
+OFFERED --> ACCEPTED : khách đồng ý
+ACCEPTED --> FUNDED : Core xác nhận
+DECLINED --> [*]
+REFUSED --> [*]
+FUNDED --> [*]
+@enduml

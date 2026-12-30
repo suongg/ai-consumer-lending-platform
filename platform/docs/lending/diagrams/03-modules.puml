@@ -1,0 +1,58 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam ArrowColor #075869
+skinparam defaultTextAlignment center
+skinparam BackgroundColor #FFFFFF
+skinparam classBackgroundColor #E5F6F4
+skinparam classBorderColor #075869
+skinparam activityBackgroundColor #DDF6F2
+skinparam activityBorderColor #075869
+skinparam sequenceParticipantBackgroundColor #C8F1F0
+skinparam sequenceParticipantBorderColor #075869
+skinparam usecaseBackgroundColor #E5F6F4
+skinparam usecaseBorderColor #075869
+skinparam nodesep 38
+skinparam ranksep 48
+package "Giao tiếp" {
+[REST / OpenAPI] as Rest
+[Worker entry] as Worker
+}
+package "Ca sử dụng" {
+[Customer & Case] as C
+[Analysis] as A
+[Review & Offer] as R
+[Servicing] as S
+[Reporting] as B
+}
+package "Lõi nghiệp vụ" {
+[Phiên bản hồ sơ] as V
+[Chính sách và bằng chứng] as P
+[Thẩm quyền và trạng thái] as D
+[Dòng tiền và kỳ báo cáo] as L
+}
+interface AnalysisPort
+interface Repository
+[Replay E8] as E
+[Python inference] as I
+[SQLAlchemy] as SQL
+Rest --> C
+Rest --> A
+Rest --> R
+Rest --> S
+Rest --> B
+Worker --> A
+C --> V
+A --> P
+A --> AnalysisPort
+R --> D
+S --> L
+B --> L
+D --> Repository
+E ..|> AnalysisPort
+I ..|> AnalysisPort
+SQL ..|> Repository
+@enduml

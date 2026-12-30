@@ -1,0 +1,94 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam ArrowColor #075869
+skinparam defaultTextAlignment center
+skinparam BackgroundColor #FFFFFF
+skinparam classBackgroundColor #E5F6F4
+skinparam classBorderColor #075869
+skinparam activityBackgroundColor #DDF6F2
+skinparam activityBorderColor #075869
+skinparam sequenceParticipantBackgroundColor #C8F1F0
+skinparam sequenceParticipantBorderColor #075869
+skinparam usecaseBackgroundColor #E5F6F4
+skinparam usecaseBorderColor #075869
+skinparam nodesep 38
+skinparam ranksep 48
+entity LoanCase {
+* id : uuid <<PK>>
+}
+entity AnalysisRun {
+* id : uuid <<PK>>
+}
+entity Staff {
+* id : uuid <<PK>>
+}
+entity ReviewTask {
+* id : uuid <<PK>>
+--
+* case_id : uuid <<FK>>
+* run_id : uuid <<FK>>
+assignee_id : uuid <<FK>>
+* status : enum
+* reason : text
+due_at : timestamp
+}
+entity Proposal {
+* id : uuid <<PK>>
+--
+* run_id : uuid <<FK>>
+* maker_id : uuid <<FK>>
+* amount : numeric
+reason : text
+}
+entity Decision {
+* id : uuid <<PK>>
+--
+* task_id : uuid <<FK,UQ>>
+proposal_id : uuid <<FK,UQ>>
+* checker_id : uuid <<FK>>
+* outcome : enum
+* amount : numeric
+* basis : text
+* decided_at : timestamp
+}
+entity Quote {
+* id : uuid <<PK>>
+--
+* decision_id : uuid <<FK>>
+* source : text
+* rate : decimal
+* periods : int
+* payment : numeric
+* expires_at : timestamp
+}
+entity Offer {
+* id : uuid <<PK>>
+--
+* quote_id : uuid <<FK>>
+* presenter_id : uuid <<FK>>
+* presented_at : timestamp
+* snapshot : jsonb
+}
+entity Response {
+* offer_id : uuid <<PK,FK>>
+--
+* result : enum
+* recorded_by : uuid <<FK>>
+* responded_at : timestamp
+}
+LoanCase ||--o{ ReviewTask
+AnalysisRun ||--o{ ReviewTask
+AnalysisRun ||--o{ Proposal
+Staff |o--o{ ReviewTask : assignee
+Staff ||--o{ Proposal : maker
+ReviewTask ||--o| Decision
+Proposal |o--o| Decision
+Staff ||--o{ Decision : checker
+Decision ||--o{ Quote
+Quote ||--o{ Offer
+Offer ||--o| Response
+@enduml

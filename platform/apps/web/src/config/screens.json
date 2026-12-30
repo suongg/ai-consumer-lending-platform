@@ -1,0 +1,112 @@
+{
+  "S01": {
+    "name": "Đăng nhập",
+    "route": "/login",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=12-4278"
+  },
+  "S02": {
+    "name": "Công việc của tôi",
+    "route": "/work",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=14-4607"
+  },
+  "S03": {
+    "name": "Khách hàng",
+    "route": "/customers",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=14-4608"
+  },
+  "S04": {
+    "name": "Thông tin khách hàng",
+    "route": "/customers/:id",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=14-4609"
+  },
+  "S05": {
+    "name": "Hồ sơ vay",
+    "route": "/cases",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=14-4610"
+  },
+  "S06": {
+    "name": "Bổ sung hồ sơ",
+    "route": "/cases/:id/edit",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=14-4611"
+  },
+  "S07": {
+    "name": "Phân tích tín dụng",
+    "route": "/cases/:id/analysis",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=13-4308"
+  },
+  "S08": {
+    "name": "Hàng đợi thẩm định",
+    "route": "/reviews",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=14-4612"
+  },
+  "S09": {
+    "name": "So sánh phương án",
+    "route": "/runs/:id/compare",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=14-4613"
+  },
+  "S10": {
+    "name": "Quyết định thẩm định",
+    "route": "/reviews/:id",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=14-4614"
+  },
+  "S11": {
+    "name": "Phương án vay",
+    "route": "/cases/:id/offer",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=14-4615"
+  },
+  "S12": {
+    "name": "Lịch sử hồ sơ",
+    "route": "/cases/:id/history",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=14-4616"
+  },
+  "S13": {
+    "name": "Danh mục khoản vay",
+    "route": "/loans",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=14-4617"
+  },
+  "S14": {
+    "name": "Chi tiết khoản vay",
+    "route": "/loans/:id",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=14-4618"
+  },
+  "S15": {
+    "name": "Cảnh báo thanh toán",
+    "route": "/alerts",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=14-4619"
+  },
+  "S16": {
+    "name": "Tổng quan",
+    "route": "/reports/operations",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=14-4620"
+  },
+  "S17": {
+    "name": "Hiệu quả kinh doanh",
+    "route": "/reports/profit",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=14-4621"
+  },
+  "S18": {
+    "name": "Chất lượng mô hình",
+    "route": "/reports/ai",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=14-4622"
+  },
+  "S19": {
+    "name": "Phân tích theo tập dữ liệu",
+    "route": "/reports/cohorts",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=14-4623"
+  },
+  "S20": {
+    "name": "Quản lý quyền truy cập",
+    "route": "/admin/access",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=14-4624"
+  },
+  "S21": {
+    "name": "Phiên bản mô hình",
+    "route": "/admin/releases",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=14-4625"
+  },
+  "S22": {
+    "name": "Giám sát hệ thống",
+    "route": "/admin/health",
+    "figma": "https://www.figma.com/design/dYyV5ZKMkF7K0F1PIIIhBy/Untitled?node-id=14-4626"
+  }
+}

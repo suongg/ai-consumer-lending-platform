@@ -1,0 +1,49 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam ArrowColor #075869
+skinparam defaultTextAlignment center
+skinparam BackgroundColor #FFFFFF
+skinparam classBackgroundColor #E5F6F4
+skinparam classBorderColor #075869
+skinparam activityBackgroundColor #DDF6F2
+skinparam activityBorderColor #075869
+skinparam sequenceParticipantBackgroundColor #C8F1F0
+skinparam sequenceParticipantBorderColor #075869
+skinparam usecaseBackgroundColor #E5F6F4
+skinparam usecaseBorderColor #075869
+skinparam nodesep 38
+skinparam ranksep 48
+actor "Nhân viên" as N
+boundary Web
+control API
+database DB
+control Worker
+participant AnalysisPort as Engine
+N -> Web : Chạy phân tích
+Web -> API : POST /cases/{id}/runs + key + version
+API -> DB : Kiểm quyền, tạo run + job trong giao dịch
+DB --> API : runId mới hoặc đã có
+API --> Web : 202 + runId
+Worker -> DB : Nhận job theo lease, đọc snapshot
+Worker -> Engine : evaluate(snapshot, bundle)
+alt lỗi mô hình
+Engine --> Worker : mã lỗi
+Worker -> DB : FAILED + trace
+else thành công
+Engine --> Worker : actions, evidence, reason
+Worker -> DB : So version và active_run_id
+alt còn hiệu lực
+Worker -> DB : Lưu kết quả + trạng thái + việc REVIEW nếu cần
+else có bản mới
+Worker -> DB : SUPERSEDED, không đổi hồ sơ
+end
+end
+loop đến trạng thái cuối hoặc giới hạn chờ
+Web -> API : GET /runs/{id}
+API --> Web : trạng thái, lý do, bước tiếp
+end
+@enduml

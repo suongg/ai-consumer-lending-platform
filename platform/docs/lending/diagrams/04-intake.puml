@@ -1,0 +1,49 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam ArrowColor #075869
+skinparam defaultTextAlignment center
+skinparam BackgroundColor #FFFFFF
+skinparam classBackgroundColor #E5F6F4
+skinparam classBorderColor #075869
+skinparam activityBackgroundColor #DDF6F2
+skinparam activityBorderColor #075869
+skinparam sequenceParticipantBackgroundColor #C8F1F0
+skinparam sequenceParticipantBorderColor #075869
+skinparam usecaseBackgroundColor #E5F6F4
+skinparam usecaseBorderColor #075869
+skinparam nodesep 38
+skinparam ranksep 48
+|Nhân viên|
+start
+:Tìm khách trong phạm vi được giao;
+:Tạo hồ sơ hoặc mở bản cần bổ sung;
+repeat
+:Nhập nhu cầu, vốn gốc, kỳ trả,\nnguồn điều khoản và lịch sử;
+:Lưu nháp;
+|API|
+:Kiểm tra đơn vị, trường bắt buộc,\nquyền và phiên bản;
+backward:Trả lỗi theo trường;
+repeat while (Còn lỗi?) is (có) not (không)
+:Đóng băng đầu vào và xếp việc;
+|Worker|
+:Nạp replay hoặc chạy mô hình;
+if (Dịch vụ lỗi?) then (có)
+:Ghi FAILED và mã theo dõi;
+stop
+endif
+:Kiểm tra căn cứ và tính kết quả;
+if (REVIEW?) then (có)
+:Tạo mục chờ kèm lý do;
+else (không)
+|Nhân viên|
+:Đọc giải thích và so sánh;
+:Trình đề xuất kèm lý do nếu khác AI;
+endif
+|Quản lý|
+:Nhận hồ sơ tại S08;
+stop
+@enduml

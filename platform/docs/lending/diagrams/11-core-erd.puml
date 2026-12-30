@@ -1,0 +1,112 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam ArrowColor #075869
+skinparam defaultTextAlignment center
+skinparam BackgroundColor #FFFFFF
+skinparam classBackgroundColor #E5F6F4
+skinparam classBorderColor #075869
+skinparam activityBackgroundColor #DDF6F2
+skinparam activityBorderColor #075869
+skinparam sequenceParticipantBackgroundColor #C8F1F0
+skinparam sequenceParticipantBorderColor #075869
+skinparam usecaseBackgroundColor #E5F6F4
+skinparam usecaseBorderColor #075869
+skinparam nodesep 38
+skinparam ranksep 48
+entity Branch {
+* id : uuid <<PK>>
+--
+* code : text <<UQ>>
+}
+entity Staff {
+* id : uuid <<PK>>
+--
+* subject : text <<UQ>>
+* active : bool
+}
+entity Membership {
+* staff_id : uuid <<PK,FK>>
+* branch_id : uuid <<PK,FK>>
+* role : enum <<PK>>
+--
+approval_limit : numeric
+}
+entity Customer {
+* id : uuid <<PK>>
+--
+* external_ref : text <<UQ>>
+* display_name : text
+}
+entity LoanCase {
+* id : uuid <<PK>>
+--
+* customer_id : uuid <<FK>>
+* branch_id : uuid <<FK>>
+* owner_id : uuid <<FK>>
+* state : enum
+* revision : int
+active_run_id : uuid <<FK>>
+}
+entity InputVersion {
+* id : uuid <<PK>>
+--
+* case_id : uuid <<FK>>
+* version : int
+requested : numeric
+* principal : numeric
+* unit : text
+* as_of : timestamp
+* snapshot : jsonb
+}
+entity Bundle {
+* id : uuid <<PK>>
+--
+* manifest_uri : text
+* digest : text <<UQ>>
+* status : enum
+}
+entity AnalysisRun {
+* id : uuid <<PK>>
+--
+* input_id : uuid <<FK>>
+* bundle_id : uuid <<FK>>
+* mode : enum
+* status : enum
+pd_base : decimal
+recommendation : enum
+reason : text
+}
+entity Alternative {
+* run_id : uuid <<PK,FK>>
+* ratio : decimal <<PK>>
+--
+supported : bool
+compared : bool
+reason : text
+pd_ref : decimal
+max_regret : numeric
+}
+entity Evidence {
+* run_id : uuid <<PK,FK>>
+* comparator : enum <<PK>>
+--
+* wins : int
+* losses : int
+* ties : int
+* label : enum
+}
+Branch ||--o{ Membership
+Staff ||--o{ Membership
+Branch ||--o{ LoanCase
+Staff ||--o{ LoanCase : owner
+Customer ||--o{ LoanCase
+LoanCase ||--o{ InputVersion
+InputVersion ||--o{ AnalysisRun
+Bundle ||--o{ AnalysisRun
+AnalysisRun ||--o{ Alternative
+AnalysisRun ||--o{ Evidence
+@enduml

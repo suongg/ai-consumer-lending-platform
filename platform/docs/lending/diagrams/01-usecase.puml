@@ -1,0 +1,56 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam ArrowColor #075869
+skinparam defaultTextAlignment center
+skinparam BackgroundColor #FFFFFF
+skinparam classBackgroundColor #E5F6F4
+skinparam classBorderColor #075869
+skinparam activityBackgroundColor #DDF6F2
+skinparam activityBorderColor #075869
+skinparam sequenceParticipantBackgroundColor #C8F1F0
+skinparam sequenceParticipantBorderColor #075869
+skinparam usecaseBackgroundColor #E5F6F4
+skinparam usecaseBorderColor #075869
+skinparam nodesep 38
+skinparam ranksep 48
+left to right direction
+actor "Nhân viên" as NV
+actor "Quản lý" as QL
+actor "Lãnh đạo" as LD
+actor "Quản trị" as QT
+rectangle "AI Consumer Lending Platform" {
+usecase "UC01 · Tiếp nhận\nvà bổ sung hồ sơ" as U1
+usecase "UC02 · Phân tích\nvà xem căn cứ" as U2
+usecase "UC03 · So sánh và\nđề xuất mức cấp" as U3
+usecase "UC04 · Phân công\nvà thẩm định" as U4
+usecase "UC05 · Ghi quyết định" as U5
+usecase "Kiểm tra thẩm quyền\nvà phiên bản" as Check
+usecase "UC06 · Tư vấn\nvà ghi phản hồi" as U6
+usecase "UC07 · Theo dõi khoản vay\nvà cảnh báo" as U7
+usecase "UC08 · Đánh giá lợi nhuận\nvà hiệu quả AI" as U8
+usecase "UC09 · Quản trị quyền\nvà phiên bản" as U9
+usecase "UC10 · Đồng bộ\nsự kiện khoản vay" as U10
+}
+NV -- U1
+NV -- U2
+NV -- U3
+NV -- U6
+NV -- U7
+QL -- U2
+QL -- U3
+QL -- U4
+QL -- U5
+QL -- U7
+QL -- U8
+LD -- U8
+QT -- U9
+U5 ..> Check : <<include>>
+actor "Khách qua nhân viên" as Guest
+U6 -- Guest
+actor "Core / bộ giả lập" as Core
+U10 -- Core
+@enduml

@@ -1,0 +1,125 @@
+import unittest
+from uuid import uuid4
+
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+
+from backend.app.api.replay import transaction
+from backend.app.core.database import build_engine
+from backend.app.main import app
+
+
+class TestReplay(unittest.TestCase):
+    def test_workflow(self):
+        with build_engine().connect() as conn, conn.begin() as tx:
+
+            def override():
+                yield conn
+
+            app.dependency_overrides[transaction] = override
+            try:
+                with TestClient(app, base_url="http://testserver/api/v1/") as client:
+                    self.flow(client, conn)
+            finally:
+                app.dependency_overrides.pop(transaction)
+                tx.rollback()
+
+    def flow(self, c, conn):
+        self.assertEqual(c.get("cases").status_code, 401)
+
+        def login(role):
+            self.assertEqual(c.post("session", json={"role": role}).status_code, 200)
+
+        login("OFFICER")
+        case = c.get("cases/100992").json()
+        self.assertEqual(case["proposed"], "183384.0000")
+        self.assertEqual(case["detail"]["vs_keep"], [12, 75, 0])
+        self.assertEqual(c.get("admin/health").status_code, 403)
+        sk = conn.scalar(
+            text("""SELECT sk_id_curr FROM replay_record r JOIN loan_case c ON r.case_id=c.id
+            WHERE state='READY' AND action='REDUCE_90' AND detail->>'term' IS NOT NULL LIMIT 1""")
+        )
+        path = f"cases/{sk}"
+
+        def send(action, status=200, **extra):
+            record = c.get(path).json()
+            headers = {
+                "If-Match": str(record["revision"]),
+                "Idempotency-Key": str(uuid4()),
+            }
+            body = {"reason": "integration test", "action": action, **extra}
+            res = c.post(path + "/commands", json=body, headers=headers)
+            self.assertEqual(res.status_code, status, res.text)
+            if status == 200:
+                self.assertEqual(
+                    c.post(path + "/commands", json=body, headers=headers).json(),
+                    res.json(),
+                )
+                self.assertEqual(
+                    c.post(
+                        path + "/commands",
+                        json={**body, "reason": "conflict"},
+                        headers=headers,
+                    ).status_code,
+                    409,
+                )
+                headers["Idempotency-Key"] = str(uuid4())
+                self.assertEqual(
+                    c.post(path + "/commands", json=body, headers=headers).status_code,
+                    409,
+                )
+
+        send("draft")
+        send("propose", amount=c.get(path).json()["proposed"])
+        send("claim", 403)
+        login("MANAGER")
+        send("claim")
+        send("approve")
+        login("OFFICER")
+        send("present")
+        send("accept")
+        self.assertEqual(c.get(path).json()["state"], "ACCEPTED")
+        self.assertEqual(len(c.get(path).json()["history"]), 6)
+
+    def test_new_application(self):
+        with build_engine().connect() as conn, conn.begin() as tx:
+
+            def override():
+                yield conn
+
+            app.dependency_overrides[transaction] = override
+            try:
+                with TestClient(app, base_url="http://testserver/api/v1/") as c:
+                    c.post("session", json={"role": "OFFICER"})
+                    payload = {
+                        "reference": uuid4().hex,
+                        "credit": 450000,
+                        "income": 180000,
+                        "payment": 22500,
+                        "periods": 24,
+                        "goods": 450000,
+                    }
+                    headers = {"Idempotency-Key": str(uuid4())}
+
+                    def submit():
+                        return c.post("applications", json=payload, headers=headers)
+
+                    r = submit()
+                    self.assertEqual(r.status_code, 201, r.text)
+                    prediction = r.json()["prediction"]
+                    self.assertAlmostEqual(prediction["pd"], 0.11607699, places=6)
+                    self.assertEqual(prediction["scenarios"], 87)
+                    self.assertEqual(submit().json(), r.json())
+                    self.assertIn(
+                        r.json()["reference"],
+                        [a["reference"] for a in c.get("applications").json()],
+                    )
+                    payload.update(income=1, reference=uuid4().hex)
+                    self.assertEqual(submit().status_code, 409)
+                    headers["Idempotency-Key"] = str(uuid4())
+                    self.assertEqual(submit().json()["prediction"]["action"], "REVIEW")
+                    c.post("session", json={"role": "MANAGER"})
+                    self.assertEqual(submit().status_code, 403)
+            finally:
+                app.dependency_overrides.pop(transaction)
+                tx.rollback()

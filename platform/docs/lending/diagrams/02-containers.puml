@@ -1,0 +1,51 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam ArrowColor #075869
+skinparam defaultTextAlignment center
+skinparam BackgroundColor #FFFFFF
+skinparam classBackgroundColor #E5F6F4
+skinparam classBorderColor #075869
+skinparam activityBackgroundColor #DDF6F2
+skinparam activityBorderColor #075869
+skinparam sequenceParticipantBackgroundColor #C8F1F0
+skinparam sequenceParticipantBorderColor #075869
+skinparam usecaseBackgroundColor #E5F6F4
+skinparam usecaseBorderColor #075869
+skinparam nodesep 38
+skinparam ranksep 48
+actor "Người dùng nội bộ" as User
+node "Vùng truy cập" {
+[Gateway] as G
+[Web · Next.js] as W
+}
+node "Mạng ứng dụng riêng" {
+[FastAPI · API v1] as API
+[Worker · cùng bản phát hành] as Job
+[Nhập sự kiện / đối soát] as Sync
+}
+node "Vùng lưu trữ riêng" {
+database "PostgreSQL\nnghiệp vụ, jobs, outbox" as DB
+folder "Kho mô hình và manifest\nchỉ đọc khi suy luận" as Store
+database "Views báo cáo" as View
+}
+cloud "SSO của ngân hàng" as ID
+cloud "LOS / Core / báo giá\nhoặc simulator" as Bank
+[Huấn luyện ngoại tuyến] as Train
+User --> G : TLS
+G --> W : giao diện
+G --> API : /api/v1
+API --> ID : xác minh
+API --> DB : giao dịch
+Job --> DB : nhận việc, ghi kết quả
+Job --> Store : đọc bản đã duyệt
+Train --> Store : phát hành có kiểm tra
+Sync --> DB : inbox
+Bank --> Sync : sự kiện
+API --> Bank : tra báo giá
+DB --> View : tổng hợp theo kỳ
+API --> View : chỉ đọc theo phạm vi
+@enduml

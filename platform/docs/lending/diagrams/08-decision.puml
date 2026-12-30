@@ -1,0 +1,45 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam ArrowColor #075869
+skinparam defaultTextAlignment center
+skinparam BackgroundColor #FFFFFF
+skinparam classBackgroundColor #E5F6F4
+skinparam classBorderColor #075869
+skinparam activityBackgroundColor #DDF6F2
+skinparam activityBorderColor #075869
+skinparam sequenceParticipantBackgroundColor #C8F1F0
+skinparam sequenceParticipantBorderColor #075869
+skinparam usecaseBackgroundColor #E5F6F4
+skinparam usecaseBorderColor #075869
+skinparam nodesep 38
+skinparam ranksep 48
+actor "Quản lý" as M
+boundary Web
+control API
+participant "AuthorityPolicy" as P
+database PostgreSQL as DB
+M -> Web : Chọn mức và lý do
+Web -> API : POST /runs/{id}/comparisons
+API --> Web : So với cơ sở và AI, nêu dữ liệu thiếu
+M -> Web : Xác nhận số tiền cuối
+Web -> API : POST /cases/{id}/decisions + If-Match + key
+API -> DB : BEGIN, khóa hồ sơ và tra key
+alt key đã dùng cùng nội dung
+DB --> API : Quyết định trước
+API --> Web : 200 cùng decisionId
+else yêu cầu mới
+API -> P : Kiểm quyền, chủ hồ sơ, hạn mức, run, căn cứ
+alt không hợp lệ
+API -> DB : ROLLBACK
+API --> Web : 403 / 409 / 422
+else hợp lệ
+API -> DB : INSERT decision, audit, outbox
+API -> DB : Cập nhật case, task, COMMIT
+API --> Web : 201 + bước tiếp theo
+end
+end
+@enduml

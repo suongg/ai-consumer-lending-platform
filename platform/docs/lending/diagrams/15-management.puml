@@ -1,0 +1,46 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam ArrowColor #075869
+skinparam defaultTextAlignment center
+skinparam BackgroundColor #FFFFFF
+skinparam classBackgroundColor #E5F6F4
+skinparam classBorderColor #075869
+skinparam activityBackgroundColor #DDF6F2
+skinparam activityBorderColor #075869
+skinparam sequenceParticipantBackgroundColor #C8F1F0
+skinparam sequenceParticipantBorderColor #075869
+skinparam usecaseBackgroundColor #E5F6F4
+skinparam usecaseBorderColor #075869
+skinparam nodesep 38
+skinparam ranksep 48
+|Lãnh đạo|
+start
+:Chọn kỳ, đơn vị, cohort và nguồn;
+:Kiểm tra độ phủ, độ trễ và chênh lệch;
+if (Dữ liệu khớp sổ?) then (không)
+|Quản lý|
+:Mở lỗi đối soát, giao xử lý;
+stop
+endif
+|Lãnh đạo|
+:So lợi nhuận, dư nợ và rủi ro\nvới kỳ tương đương;
+:Khoanh nhóm giảm hiệu quả;
+|Quản lý|
+:Mở tập hồ sơ đúng bộ lọc trong đơn vị;
+:So quyết định với AI và dữ liệu đầu vào;
+if (Vướng vận hành?) then (có)
+:Giao theo dõi cảnh báo và hạn xử lý;
+else (không)
+:Đề nghị đánh giá lại mô hình hoặc chính sách;
+|Quản trị|
+:Nhận bản đã kiểm thử và phê chuẩn độc lập;
+:Phát hành theo phiên bản hoặc quay lui;
+endif
+|Lãnh đạo|
+:Đánh giá lại kỳ kế tiếp trên cùng định nghĩa;
+stop
+@enduml
