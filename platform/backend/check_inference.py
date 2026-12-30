@@ -8,8 +8,9 @@ import duckdb
 import numpy as np
 from scipy.special import expit, logit
 
-from backend.app.api.inference import Application
-from packages.lending_engine.features.contract import BASE, DERIVED, matrix
+from backend.app.api.catalog import INDEX, inputs
+from packages.lending_engine.features.contract import matrix
+from packages.lending_engine.features.history import STORE
 from packages.lending_engine.inference import bundle, score
 
 
@@ -29,11 +30,20 @@ def check(tmp):
             ).create_view(alias)
     data, model, _ = bundle()
     cols = data["cols"]
+    db.execute(
+        f"ATTACH '{INDEX.as_posix().replace(chr(39), chr(39) * 2)}' AS catalog (READ_ONLY)"
+    )
+    db.execute(
+        f"ATTACH '{STORE.as_posix().replace(chr(39), chr(39) * 2)}' AS hist (READ_ONLY)"
+    )
+    db.execute(
+        "CREATE VIEW actual AS SELECT a.*,h.* EXCLUDE(SK_ID_CURR) FROM catalog.applications a JOIN hist.history h USING(SK_ID_CURR)"
+    )
     query = (
         "SELECT "
-        + ",".join("f." + k for k in cols)
+        + ",".join("a." + k for k in cols)
         + """,e.p_observed_contract,e.primary_action,e.term_estimate_periods,f.SK_ID_CURR
-        FROM f JOIN e USING(SK_ID_CURR) WHERE f.SPLIT='test' AND f.ECON_VALID AND f.AMT_GOODS_PRICE>0
+        FROM f JOIN actual a USING(SK_ID_CURR) JOIN e USING(SK_ID_CURR) WHERE f.SPLIT='test' AND f.ECON_VALID AND f.AMT_GOODS_PRICE>0
         ORDER BY CASE WHEN f.SK_ID_CURR=100992 THEN 0 WHEN e.primary_action LIKE 'REDUCE%' OR e.primary_action='NO_LOAN' THEN 1 ELSE 2 END,f.SK_ID_CURR LIMIT 2048"""
     )
     records = db.execute(query).fetchall()
@@ -43,13 +53,7 @@ def check(tmp):
     errors = []
     for row in records:
         values = dict(zip(cols, row))
-        payload = Application(
-            reference="PARITY",
-            **{v: values[k] for k, v in BASE.items()},
-            features={
-                k: v for k, v in values.items() if k not in BASE and k not in DERIVED
-            },
-        ).model_dump()
+        payload = inputs(values, cols)
         expected.append(matrix(payload, data, [1.0])[0])
         if len(expected) <= 220 or len(expected) % 20 == 0:
             result = score(payload)

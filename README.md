@@ -11,6 +11,7 @@ Cần [home-credit-default-risk.zip](https://www.kaggle.com/competitions/home-cr
 ./.venv/Scripts/python.exe -m backend.import_replay
 ./.venv/Scripts/python.exe -m backend.export_model
 ./.venv/Scripts/python.exe -m backend.import_history --raw ../home-credit-default-risk.zip
+./.venv/Scripts/python.exe -m backend.import_applications --raw ../home-credit-default-risk.zip
 ./.venv/Scripts/python.exe -m backend.check_inference
 ./.venv/Scripts/python.exe -m unittest discover -s tests/integration -v
 ./.venv/Scripts/python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
@@ -34,3 +35,11 @@ Trong form chọn **Nguồn lịch sử** sau khi nhập thông tin khách hàng
 - Với khách hàng chưa có trong bộ tra cứu, chọn JSON giao dịch gốc của một khách hàng. Dùng sáu mảng khóa previous_application, bureau, bureau_balance, installments_payments, POS_CASH_balance và credit_card_balance. Xem danh sách cột trong form hoặc GET /api/v1/applications/schema. Mốc 0 là ngày nộp hồ sơ. Dùng [] cho nguồn được xác nhận không có bản ghi và null cho giá trị thiếu. Dữ liệu giao dịch được tổng hợp trong bộ nhớ. Phiên bản hồ sơ lưu các biến đã tính.
 - API nhận một trong ba trường history_id (số nguyên), history (đối tượng sáu mảng), no_history (true). Khi không biết lịch sử, bỏ cả ba để giữ thiếu 72 cột. Khi xác nhận chưa có khoản vay trước đó, no_history điền 0 theo quy tắc HAS, COUNT, NUNIQUE và SUM của NB01. Không dùng hồ sơ người khác để lấp giá trị thiếu.
 - Chỉ dùng cục bộ với dữ liệu nghiên cứu. Repo công khai không bao gồm ZIP, chỉ mục, model hay thông tin xác thực.
+
+## Tự điền từ application_train.csv
+
+Lập chỉ mục sau khi xuất mô hình và dựng lịch sử. Có thể truyền ZIP, thư mục CSV hoặc file application_train.csv vào --raw. Tệp data/applications.duckdb chỉ lưu tại máy. Quá trình nhập kiểm tra 126 biến của 278.232 hồ sơ Cash Loans với NB01. TARGET không được lưu trong chỉ mục hoặc đưa vào mô hình.
+
+Chọn Nhân viên tín dụng → Khách hàng → Hồ sơ mới · AI → Tạo hồ sơ mới. Tìm SK_ID_CURR bằng tiền tố, chọn một mã hoặc nhập đủ 6 chữ số. GET /api/v1/applications/catalog?q=10099 trả về tối đa 12 mã. GET /api/v1/applications/catalog/100992 ghép 126 biến hồ sơ và 72 biến lịch sử, rồi chạy dự báo mới. Các trường thiếu vẫn để trống. Khi thiếu số tiền cần thiết, bổ sung trước khi dự báo. Chỉ nút lưu mới ghi vào PostgreSQL. Mã hồ sơ mới cần duy nhất.
+
+Model cuối được áp dụng cho cả Dev và Test. Kết quả Dev có thể khác bản replay dùng dự báo ngoài fold. Đối chiếu E8 trên Test bằng backend.check_inference. Hệ thống dùng tài khoản thử nghiệm, chỉ phục vụ nghiên cứu tại máy cục bộ.

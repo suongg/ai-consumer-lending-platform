@@ -21,9 +21,17 @@ const labels: Record<string, string> = {
   FLAG_OWN_CAR: "Sở hữu xe",
   FLAG_OWN_REALTY: "Sở hữu nhà đất",
 };
-export function FeatureInputs({ busy }: { busy: boolean }) {
+export function FeatureInputs({
+  busy,
+  initial,
+  sk,
+}: {
+  busy: boolean;
+  initial?: Record<string, string | number | null>;
+  sk?: number;
+}) {
   const { data, error } = useData<Schema>("/applications/schema");
-  const [source, choose] = useState("unknown");
+  const [source, choose] = useState(sk ? "id" : "unknown");
   const [search, filter] = useState(""),
     [status, set] = useState(""),
     [invalid, block] = useState(false);
@@ -163,6 +171,7 @@ export function FeatureInputs({ busy }: { busy: boolean }) {
             Mã lịch sử Home Credit
             <input
               name="history_id"
+              defaultValue={sk}
               type="number"
               min="1"
               max="2147483647"
@@ -222,7 +231,10 @@ export function FeatureInputs({ busy }: { busy: boolean }) {
                     {labels[k] || k}
                     {labels[k] && <small>{k}</small>}
                     {data.categories[k] ? (
-                      <select name={"feature:" + k}>
+                      <select
+                        name={"feature:" + k}
+                        defaultValue={initial?.[k] ?? ""}
+                      >
                         <option value="">Chưa có</option>
                         {data.categories[k].map((v) => (
                           <option key={v}>{v}</option>
@@ -232,6 +244,7 @@ export function FeatureInputs({ busy }: { busy: boolean }) {
                       <input
                         type="number"
                         name={"feature:" + k}
+                        defaultValue={initial?.[k] ?? ""}
                         step="any"
                         placeholder="Chưa có"
                       />

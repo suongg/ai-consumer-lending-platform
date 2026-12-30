@@ -53,6 +53,15 @@ docker compose --env-file .env -f infra/compose.yaml up -d db
 ./.venv/Scripts/python.exe -m backend.import_replay
 ./.venv/Scripts/python.exe -m backend.export_model
 ./.venv/Scripts/python.exe -m backend.import_history --raw ../home-credit-default-risk.zip
+./.venv/Scripts/python.exe -m backend.import_applications --raw ../home-credit-default-risk.zip
 ./.venv/Scripts/python.exe -m backend.check_inference
 ./.venv/Scripts/python.exe -m unittest discover -s tests/integration -v
 ~~~
+
+## Tự điền từ application_train.csv
+
+Lập chỉ mục sau khi xuất mô hình và dựng lịch sử. Có thể truyền ZIP, thư mục CSV hoặc file application_train.csv vào --raw. Tệp data/applications.duckdb chỉ lưu tại máy. Quá trình nhập kiểm tra 126 biến của 278.232 hồ sơ Cash Loans với NB01. TARGET không được lưu trong chỉ mục hoặc đưa vào mô hình.
+
+Chọn Nhân viên tín dụng → Khách hàng → Hồ sơ mới · AI → Tạo hồ sơ mới. Tìm SK_ID_CURR bằng tiền tố, chọn một mã hoặc nhập đủ 6 chữ số. GET /api/v1/applications/catalog?q=10099 trả về tối đa 12 mã. GET /api/v1/applications/catalog/100992 ghép 126 biến hồ sơ và 72 biến lịch sử, rồi chạy dự báo mới. Các trường thiếu vẫn để trống. Khi thiếu số tiền cần thiết, bổ sung trước khi dự báo. Chỉ nút lưu mới ghi vào PostgreSQL. Mã hồ sơ mới cần duy nhất.
+
+Model cuối được áp dụng cho cả Dev và Test. Kết quả Dev có thể khác bản replay dùng dự báo ngoài fold. Đối chiếu E8 trên Test bằng backend.check_inference. Hệ thống dùng tài khoản thử nghiệm, chỉ phục vụ nghiên cứu tại máy cục bộ.

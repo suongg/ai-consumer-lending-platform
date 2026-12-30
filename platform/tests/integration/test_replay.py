@@ -91,6 +91,23 @@ class TestReplay(unittest.TestCase):
             try:
                 with TestClient(app, base_url="http://testserver/api/v1/") as c:
                     c.post("session", json={"role": "OFFICER"})
+                    self.assertEqual(
+                        c.get("applications/catalog/999999").status_code, 404
+                    )
+                    self.assertEqual(
+                        c.get("applications/catalog?q=100992").json(),
+                        [{"id": 100992, "split": "test"}],
+                    )
+                    record = c.get("applications/catalog/100992").json()
+                    self.assertIsNone(c.get("applications/catalog/155054").json()["prediction"])
+                    self.assertEqual(len(record["columns"]), 198)
+                    self.assertNotIn("TARGET", record["columns"])
+                    self.assertEqual(record["inputs"]["credit"], 203760)
+                    self.assertAlmostEqual(
+                        record["prediction"]["pd"], 0.4102472442, places=6
+                    )
+                    self.assertEqual(record["prediction"]["recommended"], 183384)
+                    self.assertEqual(record["prediction"]["term"]["term_point"], 24)
                     payload = {
                         "reference": uuid4().hex,
                         "credit": 450000,

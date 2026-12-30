@@ -81,25 +81,23 @@ test("Form NB01 nhập đủ cột và bỏ qua nhãn đích", async ({ page }) 
   });
   await expect(page.locator("[name=periods]")).toHaveCount(0);
   await page.locator("[name=reference]").fill("CHECK-JSON");
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "input.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(
-        JSON.stringify({
-          AMT_CREDIT: 450000,
-          AMT_INCOME_TOTAL: 180000,
-          AMT_GOODS_PRICE: 450000,
-          AMT_ANNUITY: 22500,
-          FLAG_OWN_CAR: "Y",
-          DAYS_BIRTH: -13000,
-          TARGET: 1,
-          PTI: 99,
-          EXT_SOURCE_2: 0.532341,
-        }),
-      ),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "input.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        AMT_CREDIT: 450000,
+        AMT_INCOME_TOTAL: 180000,
+        AMT_GOODS_PRICE: 450000,
+        AMT_ANNUITY: 22500,
+        FLAG_OWN_CAR: "Y",
+        DAYS_BIRTH: -13000,
+        TARGET: 1,
+        PTI: 99,
+        EXT_SOURCE_2: 0.532341,
+      }),
+    ),
+  });
   await expect(page.locator("[name=credit]")).toHaveValue("450000");
   await expect(page.locator('[name="feature:FLAG_OWN_CAR"]')).toHaveValue("Y");
   await expect(page.locator('[name="feature:DAYS_BIRTH"]')).toHaveValue(
@@ -119,5 +117,39 @@ test("Form NB01 nhập đủ cột và bỏ qua nhãn đích", async ({ page }) 
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
   }
+  await page.request.delete("/api/v1/session");
+});
+
+test("SK_ID_CURR tự điền hồ sơ và dự báo mà không lưu", async ({ page }) => {
+  await page.request.post("/api/v1/session", { data: { role: "OFFICER" } });
+  let writes = 0;
+  page.on("request", (req) => {
+    if (req.method() === "POST" && req.url().includes("/applications"))
+      writes++;
+  });
+  await page.goto("/customers");
+  await page.getByText("Hồ sơ mới · AI", { exact: true }).click();
+  await page.getByText("+ Tạo hồ sơ mới", { exact: true }).click();
+  const search = page.getByPlaceholder("Nhập mã 6 chữ số");
+  await search.fill("10099");
+  await page
+    .getByRole("button", { name: "100992 · TEST" })
+    .click({ timeout: 15000 });
+  await expect(page.locator("[name=credit]")).toHaveValue("203760", {
+    timeout: 20000,
+  });
+  await expect(page.locator("[name=income]")).toHaveValue("135000");
+  await expect(page.locator("[name=history_id]")).toHaveValue("100992");
+  await expect(page.getByText("41,02%", { exact: true })).toBeVisible();
+  await expect(page.getByText("24 tháng", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("183.384", { exact: true }).first(),
+  ).toBeVisible();
+  await page.locator("[name=income]").fill("200000");
+  await expect(page.getByText("41,02%", { exact: true })).toHaveCount(0);
+  await search.fill("999999");
+  await expect(page.getByText(/Không tìm thấy hồ sơ Cash Loans/)).toBeVisible();
+  await expect(page.locator("[name=credit]")).toHaveCount(0);
+  expect(writes).toBe(0);
   await page.request.delete("/api/v1/session");
 });
