@@ -6,10 +6,8 @@ import { useData } from "@/lib/api/useData";
 import { Card, Table } from "@/components/UI";
 import { Stats } from "@/components/Shell";
 import { useUser } from "@/components/Session";
-const alias = (sk: number) =>
-  ["Nguyễn Minh", "Phạm Ngọc", "Trần Gia", "Lê Minh", "Đỗ Thanh"][sk % 5] +
-  " " +
-  ["Khang", "Hân", "An", "Hà", "Mai", "Phong", "Tú"][sk % 7];
+const origin = (r: Row) =>
+  r.source === "REPLAY" ? "Home Credit" : "Hồ sơ mới";
 const nextStep = (r: Row, manager: boolean) =>
   r.state === "IN_REVIEW" && manager
     ? 10
@@ -61,10 +59,7 @@ export function Directory({
     "ACCEPTED",
     "REFUSED",
   ];
-  const [urgency, setUrgency] = useState(0);
-  const shown =
-    data?.items.filter((r) => !urgency || r.sk_id_curr % 3 === urgency - 1) ??
-    [];
+  const shown = data?.items ?? [];
   return (
     <>
       {n === 8 && !overview ? (
@@ -96,21 +91,6 @@ export function Directory({
                   : "Danh sách hồ sơ"
           }
         >
-          {n === 8 && (
-            <div className="actions">
-              {["Tất cả", "Quá hạn", "Sắp đến hạn"].map((v, i) => (
-                <button
-                  key={v}
-                  className={"btn " + (urgency === i ? "primary" : "")}
-                  aria-pressed={urgency === i}
-                  onClick={() => setUrgency(i)}
-                >
-                  {v}
-                </button>
-              ))}
-              <small>Hạn xử lý mẫu trên trang</small>
-            </div>
-          )}
           <div className="filters search">
             <label style={{ flexGrow: 3 }}>
               Tìm kiếm
@@ -165,7 +145,6 @@ export function Directory({
             <button
               className="btn"
               onClick={() => {
-                setUrgency(0);
                 update({ q: "", action: "", state: "" });
               }}
             >
@@ -178,44 +157,28 @@ export function Directory({
             <Table
               cols={
                 n === 2
-                  ? [
-                      "Mã hồ sơ",
-                      "Khách hàng (mẫu)",
-                      "Việc tiếp theo",
-                      "Trạng thái",
-                    ]
+                  ? ["Mã hồ sơ", "Nguồn", "Việc tiếp theo", "Trạng thái"]
                   : [
                       n === 3 ? "Mã khách hàng" : "Mã hồ sơ",
-                      "Khách hàng (mẫu)",
+                      "Nguồn",
                       "Vốn cơ sở",
                       "Rủi ro gốc",
                       "Khuyến nghị AI",
                       "Vốn đề xuất",
-                      n === 8 ? "Hạn xử lý mẫu" : "Trạng thái",
+                      "Trạng thái",
                     ]
               }
               items={shown.map((r) =>
                 n === 2
-                  ? [
-                      r.case_ref,
-                      alias(r.sk_id_curr),
-                      label(r.action),
-                      label(r.state),
-                    ]
+                  ? [r.case_ref, origin(r), label(r.action), label(r.state)]
                   : [
                       r.case_ref,
-                      alias(r.sk_id_curr),
+                      origin(r),
                       money(r.principal),
                       pct(r.pd),
                       label(r.action),
                       money(r.proposed),
-                      n === 8
-                        ? ["Quá hạn", "Sắp đến hạn", "Còn 2 giờ"][
-                            r.sk_id_curr % 3
-                          ]
-                        : r.task === "CLAIMED"
-                          ? "Đã nhận duyệt"
-                          : label(r.state),
+                      r.task === "CLAIMED" ? "Đã nhận duyệt" : label(r.state),
                     ],
               )}
               onRow={(i) => {
@@ -258,21 +221,7 @@ export function Directory({
           )}
         </Card>
         {n === 2 && (
-          <Card heading="Lịch tư vấn">
-            <p>Hẹn mẫu · Hôm nay</p>
-            {shown.slice(0, 3).map((r, i) => (
-              <button
-                className="trend"
-                key={r.case_ref}
-                onClick={() =>
-                  router.push(path(nextStep(r, manager), String(r.sk_id_curr)))
-                }
-              >
-                {["09:00", "10:30", "14:00"][i]}
-                <b>{alias(r.sk_id_curr)}</b>
-              </button>
-            ))}
-            <h3>Theo dõi công việc</h3>
+          <Card heading="Theo dõi công việc">
             <div className="stack">
               {[
                 ["NEEDS_INFO", "returned"],
@@ -309,16 +258,15 @@ export function Directory({
               );
             })}
           </Card>
-          <Card heading="Lợi nhuận ròng">
-            <p>Tuần mẫu · 07–13/12</p>
-            <h2>2,48 tỷ ₫</h2>
-            <progress value={248} max={260} />
-            <a href="/reports/profit">Xem báo cáo</a>
+          <Card heading="Hồ sơ chờ xử lý">
+            <h2>{fmt(t?.waiting)}</h2>
+            <p>Toàn chi nhánh</p>
+            <a href="/reports/profit">Lợi nhuận kỳ vọng</a>
           </Card>
-          <Card heading="Chất lượng dự báo">
-            <p>Chỉ số mẫu</p>
-            <p>AUC · 0,7836</p>
-            <a href="/reports/ai">Đối chiếu với mô hình</a>
+          <Card heading="Sau thẩm định">
+            <p>Chờ tư vấn · {fmt(t?.approved)}</p>
+            <p>Chờ phản hồi · {fmt(t?.offered)}</p>
+            <a href="/reports/ai">Chất lượng mô hình</a>
           </Card>
         </section>
       )}

@@ -6,9 +6,12 @@ from decimal import Decimal
 from typing import Literal
 from uuid import UUID, uuid4
 
+import duckdb
 from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
+
+from packages.lending_engine.features.history import STORE
 
 from ..core.database import build_engine
 
@@ -248,6 +251,16 @@ def record(db, user, sk, lock=False):
 @router.get("/cases/{sk}/history")
 def detail(sk: int, user=Depends(me), db=Depends(transaction, scope="function")):
     r = record(db, user, sk)
+    detail_data = dict(r.detail)
+    index = STORE.with_name("applications.duckdb")
+    if r.source == "REPLAY" and index.is_file():
+        with duckdb.connect(str(index), read_only=True) as catalog:
+            profile = catalog.execute(
+                "SELECT AMT_INCOME_TOTAL, AMT_GOODS_PRICE FROM applications WHERE SK_ID_CURR=?",
+                [sk],
+            ).fetchone()
+        if profile:
+            detail_data.update(income=profile[0], goods=profile[1])
     history = rows(
         db,
         """SELECT actor,before_ref,after_ref,reason,occurred_at FROM audit_event
@@ -256,6 +269,7 @@ def detail(sk: int, user=Depends(me), db=Depends(transaction, scope="function"))
     )
     return {
         **r,
+        "detail": detail_data,
         "amount": str(r.amount) if r.amount is not None else None,
         "unit": "HC_UNIT",
         "allowed_actions": actions(r, user),

@@ -170,6 +170,7 @@ test("Chuyển mức cấp từ phân tích sang so sánh", async ({ page }) => 
   await page.goto("/cases/100992/analysis");
   await page.getByRole("button", { name: "80%", exact: true }).click();
   await page.getByRole("link", { name: "So sánh mức này" }).click();
+  await expect(page).toHaveURL(/compare\?rate=80$/);
   await expect(
     page.getByText("163.008.000 ₫", { exact: true }).first(),
   ).toBeVisible();
@@ -182,7 +183,16 @@ test("Khoản vay mẫu và báo cáo lũy kế", async ({ page }) => {
   await page.getByText("Xem lịch thanh toán").click();
   await expect(page.getByText("GD-2068-12")).toBeVisible();
   await page.goto("/reports/profit");
+  await page.getByText("Xem minh họa bằng số liệu mẫu").click();
   await page.getByText("Xem lũy kế").click();
   await expect(page.getByText("2480 triệu ₫")).toBeVisible();
+  await page.request.delete("/api/v1/session");
+});
+
+test("Thông tin khách hàng lấy từ danh mục gốc", async ({ page }) => {
+  await page.request.post("/api/v1/session", { data: { role: "OFFICER" } });
+  await page.goto("/customers/100992");
+  await expect(page.getByText("135.000.000 ₫", { exact: true })).toBeVisible();
+  await expect(page.getByText("180.000.000 ₫", { exact: true })).toBeVisible();
   await page.request.delete("/api/v1/session");
 });

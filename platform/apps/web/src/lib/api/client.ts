@@ -54,6 +54,7 @@ export type Case = Row & {
   }[];
   detail: {
     income?: number;
+    goods?: number;
     features?: number;
     history_id?: number;
     requested: number | null;

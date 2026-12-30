@@ -93,6 +93,9 @@ function Login() {
               Vào hệ thống
             </button>
             <a href="/demo/index.html#1">Xem bản mẫu 22 màn hình</a>
+            <a href="/demo/portfolio.html">
+              Tra cứu tệp Home Credit trên thiết bị
+            </a>
             {error && <p role="alert">{error}</p>}
           </form>
         </Card>
@@ -100,7 +103,15 @@ function Login() {
     </main>
   );
 }
-export function Workspace({ id, sk }: { id: Screen; sk?: string }) {
+export function Workspace({
+  id,
+  sk,
+  initialRate,
+}: {
+  id: Screen;
+  sk?: string;
+  initialRate?: string;
+}) {
   const n = Number(id.slice(1));
   if (n === 1) return <Login />;
   return (
@@ -108,7 +119,12 @@ export function Workspace({ id, sk }: { id: Screen; sk?: string }) {
       {n >= 13 ? (
         <Dashboard n={n} sk={sk} />
       ) : sk ? (
-        <Profile key={sk} n={n} sk={sk} />
+        <Profile
+          key={sk + "-" + n + "-" + initialRate}
+          initialRate={initialRate}
+          n={n}
+          sk={sk}
+        />
       ) : (
         <Directory n={n} />
       )}

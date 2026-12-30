@@ -227,7 +227,12 @@ function Core({ n, sk }: Page) {
         <a href="/loans/2068">Xem lịch mô phỏng KV-2068</a>
       </Note>
     ) : (
-      <Illustration n={n} />
+      <>
+        <Note heading="Chưa có giao dịch từ Core">
+          Bảng bên dưới là ví dụ minh họa, không tính vào kết quả Home Credit.
+        </Note>
+        <Illustration n={n} />
+      </>
     );
   return (
     <>
@@ -287,25 +292,15 @@ export function Dashboard({ n, sk }: Page) {
         </details>
       </>
     );
-  if ([17, 18, 19, 20, 21, 22].includes(n))
+  if (n >= 17)
     return (
       <>
-        <Illustration n={n} />
+        {n >= 20 ? <System n={n} /> : <Reports n={n} />}
         <details>
-          <summary>
-            {n >= 20
-              ? "Dữ liệu hệ thống cục bộ"
-              : "Đối chiếu với dữ liệu notebook và hồ sơ đã lưu"}
-          </summary>
-          {n >= 20 ? <System n={n} /> : <Reports n={n} />}
+          <summary>Xem minh họa bằng số liệu mẫu</summary>
+          <Illustration n={n} />
         </details>
       </>
     );
-  return n >= 20 ? (
-    <System n={n} />
-  ) : n >= 16 ? (
-    <Reports n={n} />
-  ) : (
-    <Core n={n} sk={sk} />
-  );
+  return n === 16 ? <Reports n={16} /> : <Core n={n} sk={sk} />;
 }

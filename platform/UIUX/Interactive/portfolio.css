@@ -1,0 +1,225 @@
+@font-face {
+  font-family: DM;
+  src: url(DMsans.ttf);
+  font-display: swap;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f1f6ff;
+  color: #020d33;
+  font:
+    16px/1.5 DM,
+    Arial,
+    sans-serif;
+}
+header {
+  background: url(glass.svg) center/cover;
+  padding: 24px 0 96px;
+  margin-bottom: -72px;
+}
+.wrap {
+  width: min(1170px, 92%);
+  margin: auto;
+}
+nav,
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+h1 {
+  font-size: clamp(32px, 4vw, 52px);
+  letter-spacing: -0.055em;
+  margin: 36px 0 0;
+  line-height: 1.1;
+}
+h2 {
+  font-size: 22px;
+  margin: 0 0 12px;
+  letter-spacing: -0.025em;
+}
+#metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 26px;
+}
+article,
+dialog,
+#metrics div {
+  background: #fff;
+  border: 1px solid #fff;
+  border-radius: 18px;
+  padding: clamp(16px, 2vw, 28px);
+  box-shadow: 0 8px 36px #1647780a;
+}
+article {
+  margin-bottom: 16px;
+}
+#metrics div {
+  background: #ffffffe8;
+}
+#metrics b {
+  display: block;
+  font-size: clamp(22px, 3vw, 34px);
+}
+a {
+  color: #064fc3;
+  font-weight: 600;
+}
+nav a,
+button,
+.button,
+input,
+select {
+  font: inherit;
+  font-weight: 550;
+  text-decoration: none;
+  background: #edf5ff;
+  color: #064fc3;
+  border: 0;
+  border-radius: 10px;
+  padding: 11px 16px;
+  min-height: 44px;
+  cursor: pointer;
+}
+nav a {
+  background: #ffffffbf;
+}
+.button,
+.row:hover,
+.row:focus-visible,
+#close {
+  background: #020d33;
+  color: white;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.button {
+  position: relative;
+  overflow: hidden;
+}
+.button input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.button:focus-within,
+:focus-visible {
+  outline: 3px solid #116af8;
+  outline-offset: 3px;
+}
+#list label {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+input,
+select {
+  color: inherit;
+  width: 100%;
+  min-width: 0;
+}
+#list .line {
+  align-items: end;
+}
+#rows {
+  margin: 22px 0;
+}
+.row {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(5, 1fr);
+  text-align: left;
+  align-items: center;
+  width: 100%;
+  background: white;
+  color: #020d33;
+  border-bottom: 1px solid #deebff;
+  padding: 16px 8px;
+}
+.row small {
+  display: block;
+  opacity: 0.8;
+}
+dialog {
+  width: min(500px, 92%);
+  color: inherit;
+}
+dialog::backdrop {
+  background: #020d335e;
+  backdrop-filter: blur(4px);
+}
+dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 650;
+}
+footer,
+#status {
+  color: #40577b;
+  font-size: 14px;
+}
+footer {
+  padding: 5px 0 40px;
+}
+#status:empty {
+  display: none;
+}
+@media (max-width: 760px) {
+  #metrics,
+  .row {
+    grid-template-columns: 1fr 1fr;
+  }
+  #list .line label {
+    flex: auto;
+    width: 100%;
+  }
+  #metrics div {
+    padding: 12px;
+  }
+  .line a {
+    overflow-wrap: anywhere;
+  }
+  body {
+    font-size: 14px;
+  }
+  .row {
+    gap: 8px;
+  }
+  #page {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  .button {
+    transition:
+      background 0.17s,
+      color 0.17s;
+  }
+  dialog[open] {
+    animation: appear 0.2s ease-out;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}

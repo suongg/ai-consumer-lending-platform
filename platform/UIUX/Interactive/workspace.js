@@ -76,7 +76,7 @@ function login(){
  ${card(a[4],`<p>${a[5]}</p><form id="login" autocomplete="off">${field(a[6],'user',a[7],'email')}
  <div class="password">${field('Mật khẩu mẫu','demo','demo2026','password')}${btn('reveal','Hiện')}</div>
  ${select('Vai trò','role',['Quản lý',...a.slice(12,15)],state.role)}
- <p>${a[15]}</p><button class="btn primary">Đăng nhập mô phỏng ${icon('ArrowRight')}</button></form>`)}</div>`
+ <p>${a[15]}</p><button class="btn primary">Đăng nhập mô phỏng ${icon('ArrowRight')}</button><a class="btn" href="portfolio.html">Tra cứu Home Credit · Dữ liệu gốc</a></form>`)}</div>`
 }
 function list(){
  const w=[3,20].includes(page)?6:7

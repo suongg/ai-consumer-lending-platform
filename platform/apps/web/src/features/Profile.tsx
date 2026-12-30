@@ -254,11 +254,18 @@ function Links({ r }: { r: Case }) {
   );
 }
 
-export function Profile({ n, sk }: { n: number; sk: string }) {
+export function Profile({
+  n,
+  sk,
+  initialRate,
+}: {
+  n: number;
+  sk: string;
+  initialRate?: string;
+}) {
   const [v, reload] = useState(0),
     [choice, select] = useState<number | null>(() => {
-      if (n !== 9 || typeof window === "undefined") return null;
-      const v = new URLSearchParams(location.search).get("rate");
+      const v = n === 9 ? initialRate : undefined;
       return v && ratios.includes(Number(v)) ? Number(v) : null;
     });
   const { data: r, error } = useData<Case>(
@@ -343,8 +350,10 @@ export function Profile({ n, sk }: { n: number; sk: string }) {
           money(requested),
           "Vốn cơ sở",
           money(r.principal),
-          d.income == null ? "Thu nhập năm (mẫu)" : "Thu nhập năm",
-          money(d.income ?? 140000 + (Number(sk) % 25) * 5000),
+          "Thu nhập năm",
+          money(d.income),
+          "Giá trị hàng hóa",
+          money(d.goods),
           "Kỳ hạn ước tính",
           fmt(d.term) + " tháng",
           "Trả mỗi kỳ gốc",

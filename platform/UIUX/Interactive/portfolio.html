@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Home Credit · Danh mục tín dụng</title>
+    <link rel="stylesheet" href="portfolio.css" />
+    <script src="summary.js" defer></script>
+    <script src="portfolio.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <nav>
+          <a href="index.html#1">← 22 màn hình mẫu</a
+          ><strong>Home Credit · Cash Loans</strong>
+        </nav>
+        <h1>Danh mục tín dụng</h1>
+        <p id="source">Đang đọc thống kê từ notebook…</p>
+        <section id="metrics" aria-label="Khuyến nghị từ notebook"></section>
+      </div>
+    </header>
+    <main class="wrap">
+      <article>
+        <h2>Tra cứu hồ sơ trên thiết bị</h2>
+        <p>
+          Chọn tệp <b>home-credit.json.gz</b> trong thư mục
+          <b>platform/data</b>. Trình duyệt chỉ đọc dữ liệu trong bộ nhớ của tab
+          này. Không gửi hồ sơ lên máy chủ.
+        </p>
+        <div class="line">
+          <label class="button" for="file"
+            >Mở tệp hồ sơ<input type="file" id="file" accept=".gz"
+          /></label>
+          <button hidden id="clear">Đóng dữ liệu</button
+          ><a
+            href="http://127.0.0.1:3210/login"
+            target="_blank"
+            rel="noreferrer"
+            >Chạy AI và thẩm định trên máy cục bộ ↗</a
+          >
+        </div>
+        <p role="status" id="status"></p>
+      </article>
+      <section id="list" hidden>
+        <article>
+          <div class="line">
+            <label
+              >Mã khách hàng<input
+                id="q"
+                inputmode="numeric"
+                maxlength="6"
+                autocomplete="off"
+                placeholder="Ví dụ 100992"
+            /></label>
+            <label
+              >Khuyến nghị<select id="group">
+                <option value="">Tất cả</option>
+              </select></label
+            >
+            <button id="reset">Đặt lại</button>
+          </div>
+          <div id="rows"></div>
+          <div class="line">
+            <span id="page" aria-live="polite"></span
+            ><button id="prev">Trang trước</button
+            ><button id="next">Trang tiếp</button>
+          </div>
+        </article>
+      </section>
+      <footer>
+        Nguồn · application_train.csv và kết quả notebook đã lưu. Mức rủi ro, kỳ
+        hạn và khuyến nghị là dự báo nghiên cứu. Số tiền hiển thị theo quy ước 1
+        đơn vị gốc = 1.000 ₫.
+      </footer>
+    </main>
+    <dialog aria-labelledby="title">
+      <h2 id="title"></h2>
+      <dl></dl>
+      <p>Chưa phải quyết định phê duyệt.</p>
+      <button id="close">Đóng</button>
+    </dialog>
+  </body>
+</html>

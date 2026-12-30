@@ -47,13 +47,13 @@ Từ platform/apps/web, chạy `npm run build` và `npm run start -- --port 3210
 | Màn | Nội dung đối chiếu | Khác biệt của bản kết nối API |
 |---|---|---|
 | S01 | Đăng nhập, hiện mật khẩu, vai trò | Tài khoản minh họa chỉ đọc |
-| S02 | Việc hôm nay, lịch tư vấn | Giờ hẹn mẫu |
-| S03 | Danh sách, tìm kiếm, đặt lại | Mã ẩn danh và tên mô phỏng |
+| S02 | Việc hôm nay, lịch tư vấn | Trạng thái thực tế |
+| S03 | Danh sách, tìm kiếm, đặt lại | Mã ẩn danh và nguồn hồ sơ |
 | S04 | Thông tin và hoạt động | Lịch sử theo hồ sơ thực có |
 | S05 | Bảng hồ sơ, bộ lọc, trạng thái | Phân trang theo API |
 | S06 | Thông tin khoản vay, kiểm tra đầu vào | Tạo mới tại /cases/new, bổ sung theo quyền |
 | S07 | Mức cấp, mức đề xuất, căn cứ | Số tiền tính từ kết quả mô hình |
-| S08 | Hàng đợi, hạn xử lý, ba thẻ thống kê | Hạn minh họa áp dụng trên trang hiện tại |
+| S08 | Hàng đợi, hạn xử lý, ba thẻ thống kê | Trạng thái và số lượng từ PostgreSQL |
 | S09 | So sánh và đề xuất | Chuyển mức từ S07 |
 | S10 | Căn cứ và quyết định | Cần nhận duyệt trước khi phê duyệt |
 | S11 | So sánh, phản hồi | Chỉ nhận phản hồi sau khi trình bày |
@@ -62,11 +62,20 @@ Từ platform/apps/web, chạy `npm run build` và `npm run start -- --port 3210
 | S14 | Lịch thanh toán và tiến độ | Lịch mẫu tại /loans/2068 |
 | S15 | Cảnh báo và tra cứu | Dùng mẫu khi Core trống |
 | S16 | Tổng quan, hàng đợi và chỉ số | Quản lý thấy hàng đợi, lãnh đạo xem tổng hợp |
-| S17 | Lợi nhuận ngày, lũy kế, đối soát | Số liệu tuần mẫu |
-| S18 | Độ phủ, cơ cấu và rủi ro | Mục đối chiếu chứa báo cáo NB06 |
+| S17 | Lợi nhuận ngày, lũy kế, đối soát | Ước tính NB06, có mục minh họa riêng |
+| S18 | Độ phủ, cơ cấu và rủi ro | Chỉ số NB06 được ưu tiên |
 | S19 | Nhóm giải ngân, ngưỡng trễ | Chọn dòng để đổi nhóm |
 | S20 | Tài khoản, lọc và yêu cầu | Yêu cầu mẫu không đổi quyền hệ thống |
 | S21 | Phiên bản, điều kiện phát hành | Không kích hoạt mô hình thật |
 | S22 | Dịch vụ, chi tiết sự cố | Thông tin mô phỏng và trạng thái API tách riêng |
 
 Chạy `npm run test:e2e` với API và PostgreSQL cục bộ. Chạy `npm run test:demo` để kiểm tra 22 màn mẫu ở 360, 768 và 1440 px. Các ảnh kiểm thử được lưu ngoài Git. Để chia sẻ bản trình diễn tĩnh, chỉ triển khai thư mục public/demo sau build. Bản này không có API, mô hình hoặc dữ liệu khách hàng cục bộ.
+
+## Danh mục Home Credit trên thiết bị
+
+Từ platform, chạy `./.venv/Scripts/python.exe -m backend.export_portfolio` sau khi nạp replay_record và lập chỉ mục applications.duckdb. Công cụ đối chiếu thứ tự, mã, vốn và số dòng, rồi tạo hai đầu ra.
+
+- `data/home-credit.json.gz` là tệp riêng chứa mã ẩn danh, các số tiền và kết quả dự báo đã lưu. Giữ tệp bên ngoài Git và thư mục public.
+- `UIUX/Interactive/summary.js` chỉ chứa số lượng tổng hợp cho trang /portfolio.html trên Vercel.
+
+Mở trang, chọn tệp riêng và tra cứu bằng SK_ID_CURR. Trình duyệt giải nén tại chỗ, không lưu hồ sơ vào bộ nhớ lâu dài. Tắt tab hoặc chọn Đóng dữ liệu để kết thúc. Tệp là ảnh chụp dữ liệu tại thời điểm xuất, không đồng bộ thay đổi nghiệp vụ. Chạy `node portfolio-check.cjs` từ apps/web với ứng dụng local ở cổng 3210 để thử chế độ ngoại tuyến. Đặt PORTFOLIO_URL để kiểm tra trang đã triển khai.
