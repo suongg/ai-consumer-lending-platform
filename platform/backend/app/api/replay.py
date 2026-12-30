@@ -68,14 +68,13 @@ def login(
     db=Depends(transaction, scope="function"),
     hc: UUID | None = Cookie(None, alias="lending_session"),
 ):
-    cloud = os.getenv("LENDING_CLOUD") == "1" or bool(os.getenv("RENDER"))
     username = body.username.strip().lower()
     throttle(username, request.client.host if request.client else "")
     account = one(
         db,
         """SELECT a.staff_id,a.salt,a.password_hash,m.branch_id,m.role
         FROM staff_login a JOIN staff s ON s.id=a.staff_id JOIN membership m ON m.staff_id=s.id
-        JOIN branch b ON b.id=m.branch_id WHERE b.code='HC' AND s.active AND a.username=:username""",
+        JOIN branch b ON b.id=m.branch_id WHERE b.code='HC' AND s.active AND a.username=:username FOR SHARE OF s,m,a""",
         username=username,
     )
     candidate = digest(body.password, account.salt if account else bytes(16))
@@ -88,6 +87,10 @@ def login(
         or (body.portal is not None and body.portal != PORTALS[account.role])
     ):
         raise HTTPException(401, "Đăng nhập không thành công.")
+    return issue_session(db, response, account, hc)
+
+
+def issue_session(db, response, account, hc):
     cookie = uuid4()
     db.execute(
         text("""INSERT INTO web_session(token,staff_id,branch_id)
@@ -106,7 +109,7 @@ def login(
         "lending_session",
         str(cookie),
         httponly=True,
-        secure=cloud,
+        secure=os.getenv("LENDING_CLOUD") == "1" or bool(os.getenv("RENDER")),
         samesite="strict",
         max_age=28800,
     )

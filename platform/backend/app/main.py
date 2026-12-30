@@ -5,6 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from .api.catalog import router as catalog_router
+from .api.identity import router as identity_router
 from .api.inference import router as inference_router
 from .api.replay import router as replay_router
 from .api.router import router
@@ -24,6 +25,7 @@ async def private_response(request: Request, call_next):
 
 
 app.include_router(router)
+app.include_router(identity_router)
 
 app.include_router(replay_router)
 

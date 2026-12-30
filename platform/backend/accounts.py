@@ -18,7 +18,12 @@ DDL = """CREATE TABLE IF NOT EXISTS staff_login (
  staff_id uuid PRIMARY KEY REFERENCES staff(id),
  username text UNIQUE NOT NULL,
  salt bytea NOT NULL, password_hash bytea NOT NULL
-)"""
+);
+ALTER TABLE staff_login ADD COLUMN IF NOT EXISTS google_email text UNIQUE;
+ALTER TABLE staff_login ADD COLUMN IF NOT EXISTS google_sub text UNIQUE;
+ALTER TABLE staff_login ADD COLUMN IF NOT EXISTS revision integer NOT NULL DEFAULT 1;
+CREATE TABLE IF NOT EXISTS login_settings (singleton boolean PRIMARY KEY CHECK(singleton),client_id text NOT NULL);
+CREATE TABLE IF NOT EXISTS access_history (actor uuid REFERENCES staff, target uuid REFERENCES staff, event text NOT NULL, created_at timestamptz NOT NULL DEFAULT now());"""
 
 
 def digest(password, salt):

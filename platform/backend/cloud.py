@@ -105,7 +105,10 @@ def main():
             "0004_workflow",
         ):
             raise RuntimeError("Database not ready")
-        conn.execute("SELECT username FROM staff_login LIMIT 1")
+        from backend.accounts import DDL
+
+        conn.execute(DDL)
+        conn.commit()
         restore(conn)
     import uvicorn
 
