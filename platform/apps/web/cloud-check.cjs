@@ -5,13 +5,25 @@ const path = require("node:path");
 const { chromium } = require("@playwright/test");
 const screens = Object.values(require("./src/config/screens.json"));
 const origin = process.env.LENDING_WEB_URL;
-assert(/^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(origin));
+assert.equal(origin, "https://lending-hc-web.vercel.app");
+const portals = {
+  OFFICER: "nhan-vien",
+  MANAGER: "quan-ly",
+  EXECUTIVE: "lanh-dao",
+  ADMIN: "quan-tri",
+};
 const roles = Object.fromEntries(
   fs
-    .readFileSync(path.resolve(__dirname, "../../data/cloud-roles.txt"), "utf8")
+    .readFileSync(
+      path.resolve(__dirname, "../../data/cloud-accounts.txt"),
+      "utf8",
+    )
     .trim()
     .split(/\r?\n/)
-    .map((row) => row.split(" ")),
+    .map((row) => {
+      const [role, username, password] = row.split(" ");
+      return [role, { username, password }];
+    }),
 );
 (async () => {
   const browser = await chromium.launch({ channel: "chrome" });
@@ -21,13 +33,26 @@ const roles = Object.fromEntries(
   const errors = [];
   try {
     await p.goto("/login");
-    await p.locator("[name=access_key]").waitFor();
+    await p.locator("[name=username]").waitFor();
+    assert.equal(await p.locator('select,a[href^="/demo"]').count(), 0);
+    for (const link of ["/demo/index.html", "/demo/portfolio.html"]) {
+      const r = await p.request.get(link);
+      assert.equal(new URL(r.url()).pathname, "/login");
+    }
     assert.equal((await p.request.get(api + "/customers")).status(), 401);
     assert.equal(
       (
         await p.request.post(api + "/session", { data: { role: "ADMIN" } })
       ).status(),
-      403,
+      422,
+    );
+    assert.equal(
+      (
+        await p.request.post(api + "/session", {
+          data: { ...roles.OFFICER, portal: "quan-tri" },
+        })
+      ).status(),
+      401,
     );
     p.on("pageerror", (e) => errors.push(e.message));
     p.on("response", (r) => {
@@ -41,12 +66,12 @@ const roles = Object.fromEntries(
       ["EXECUTIVE", [17, 18, 19]],
       ["ADMIN", [20, 21, 22]],
     ]) {
-      await p.goto("/login");
+      await p.goto("/login/" + portals[role]);
       assert.equal(new URL(p.url()).origin, origin);
-      await p.selectOption("select", role);
-      await p.fill("[name=access_key]", roles[role]);
+      await p.fill("[name=username]", roles[role].username);
+      await p.fill("[name=password]", roles[role].password);
       await p.getByRole("button", { name: "Vào hệ thống" }).click();
-      await p.waitForURL((u) => u.pathname !== "/login");
+      await p.waitForURL((u) => !u.pathname.startsWith("/login"));
       assert.equal(
         (await (await p.request.get(api + "/me")).json()).role,
         role,
@@ -60,6 +85,19 @@ const roles = Object.fromEntries(
         assert.equal(x.prediction.recommended, 183384);
         assert.equal(Math.round(x.prediction.pd * 10000), 4102);
         console.log("AI and catalog match 100992");
+        await p.goto("/customers");
+        await p.getByText("Tạo hồ sơ vay", { exact: true }).click();
+        await p.locator("[data-schema-ready]").waitFor({ state: "attached" });
+        assert.equal(await p.locator('[name^="feature:"]').count(), 111);
+        const form = await p
+          .locator("form")
+          .filter({ has: p.locator("[data-schema-ready]") })
+          .textContent();
+        assert.match(form, /Sở hữu nhà đất/);
+        assert.doesNotMatch(
+          form,
+          /FLAG_OWN_REALTY|DAYS_BIRTH|SK_ID_CURR|EXT_SOURCE_|Chỉ dùng để nghiên cứu/,
+        );
       }
       for (const n of ids) {
         const s = screens[n - 1];
@@ -68,7 +106,7 @@ const roles = Object.fromEntries(
         await p.waitForLoadState("networkidle");
         assert.doesNotMatch(
           await p.locator("main").innerText(),
-          /Không thể xử lý|Đang tải|Chưa kết nối|không có quyền/i,
+          /Kết quả nghiên cứu đã lưu|Chỉ dùng để nghiên cứu|FLAG_OWN_REALTY|Không thể xử lý|Đang tải|Chưa kết nối|không có quyền/i,
         );
         count++;
       }

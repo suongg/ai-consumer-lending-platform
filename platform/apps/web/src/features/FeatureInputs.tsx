@@ -21,7 +21,87 @@ const labels: Record<string, string> = {
   NAME_HOUSING_TYPE: "Nhà ở",
   FLAG_OWN_CAR: "Sở hữu xe",
   FLAG_OWN_REALTY: "Sở hữu nhà đất",
+  NAME_TYPE_SUITE: "Người đi cùng",
+  NAME_FAMILY_STATUS: "Tình trạng hôn nhân",
+  CODE_GENDER: "Giới tính",
+  REGION_POPULATION_RELATIVE: "Tỷ trọng dân số khu vực",
+  DAYS_REGISTRATION: "Ngày thay đổi đăng ký cư trú (số âm)",
+  DAYS_ID_PUBLISH: "Ngày cấp giấy tờ (số âm)",
+  OWN_CAR_AGE: "Tuổi xe (năm)",
+  FLAG_MOBIL: "Có số di động",
+  FLAG_EMP_PHONE: "Có số liên hệ tại nơi làm việc",
+  FLAG_WORK_PHONE: "Có điện thoại cơ quan",
+  FLAG_CONT_MOBILE: "Có thể liên lạc qua di động",
+  FLAG_PHONE: "Có điện thoại cố định",
+  FLAG_EMAIL: "Có email",
+  REGION_RATING_CLIENT: "Xếp hạng khu vực",
+  REGION_RATING_CLIENT_W_CITY: "Xếp hạng khu vực theo thành phố",
+  WEEKDAY_APPR_PROCESS_START: "Thứ nộp hồ sơ",
+  HOUR_APPR_PROCESS_START: "Giờ nộp hồ sơ",
+  REG_REGION_NOT_LIVE_REGION: "Khác vùng đăng ký và sinh sống",
+  REG_REGION_NOT_WORK_REGION: "Khác vùng đăng ký và làm việc",
+  LIVE_REGION_NOT_WORK_REGION: "Khác vùng sinh sống và làm việc",
+  REG_CITY_NOT_LIVE_CITY: "Khác thành phố đăng ký và sinh sống",
+  REG_CITY_NOT_WORK_CITY: "Khác thành phố đăng ký và làm việc",
+  LIVE_CITY_NOT_WORK_CITY: "Khác thành phố sinh sống và làm việc",
+  ORGANIZATION_TYPE: "Loại hình tổ chức",
+  FONDKAPREMONT_MODE: "Quỹ sửa chữa",
+  HOUSETYPE_MODE: "Loại nhà",
+  TOTALAREA_MODE: "Tổng diện tích",
+  WALLSMATERIAL_MODE: "Vật liệu tường",
+  EMERGENCYSTATE_MODE: "Tình trạng khẩn cấp của tòa nhà",
+  DAYS_LAST_PHONE_CHANGE: "Ngày đổi điện thoại gần nhất (số âm)",
+  OBS_30_CNT_SOCIAL_CIRCLE:
+    "Số người có khoản vay quá hạn 30 ngày trong nhóm quen biết",
+  OBS_60_CNT_SOCIAL_CIRCLE:
+    "Số người có khoản vay quá hạn 60 ngày trong nhóm quen biết",
+  DEF_30_CNT_SOCIAL_CIRCLE:
+    "Số người mất khả năng trả nợ sau 30 ngày trong nhóm quen biết",
+  DEF_60_CNT_SOCIAL_CIRCLE:
+    "Số người mất khả năng trả nợ sau 60 ngày trong nhóm quen biết",
+  AMT_CREDIT: "Số tiền vay",
+  AMT_GOODS_PRICE: "Giá trị hàng hóa",
+  AMT_ANNUITY: "Khoản trả mỗi kỳ",
+  AMT_INCOME_TOTAL: "Thu nhập",
+  EXT_SOURCE_1: "Điểm tín dụng nguồn 1",
+  EXT_SOURCE_2: "Điểm tín dụng nguồn 2",
+  EXT_SOURCE_3: "Điểm tín dụng nguồn 3",
 };
+for (const [key, name] of Object.entries({
+  APARTMENTS: "Số căn hộ",
+  BASEMENTAREA: "Diện tích tầng hầm",
+  YEARS_BEGINEXPLUATATION: "Thời gian sử dụng",
+  YEARS_BUILD: "Tuổi công trình",
+  COMMONAREA: "Diện tích chung",
+  ELEVATORS: "Số thang máy",
+  ENTRANCES: "Số lối vào",
+  FLOORSMAX: "Số tầng tối đa",
+  FLOORSMIN: "Số tầng tối thiểu",
+  LANDAREA: "Diện tích đất",
+  LIVINGAPARTMENTS: "Số căn hộ để ở",
+  LIVINGAREA: "Diện tích ở",
+  NONLIVINGAPARTMENTS: "Số căn hộ ngoài mục đích ở",
+  NONLIVINGAREA: "Diện tích ngoài mục đích ở",
+})) {
+  for (const [suffix, kind] of Object.entries({
+    AVG: "trung bình",
+    MODE: "phổ biến nhất",
+    MEDI: "trung vị",
+  }))
+    labels[key + "_" + suffix] = name + " · " + kind;
+}
+for (let i = 2; i <= 21; i++)
+  labels["FLAG_DOCUMENT_" + i] = "Có giấy tờ loại " + i;
+for (const [key, name] of Object.entries({
+  HOUR: "giờ",
+  DAY: "ngày",
+  WEEK: "tuần",
+  MON: "tháng",
+  QRT: "quý",
+  YEAR: "năm",
+}))
+  labels["AMT_REQ_CREDIT_BUREAU_" + key] =
+    "Số lượt tra cứu tín dụng theo " + name;
 export function FeatureInputs({
   busy,
   initial,
@@ -39,7 +119,7 @@ export function FeatureInputs({
   if (!data)
     return (
       <fieldset>
-        <p role="status">{error || "Đang tải cấu trúc NB01…"}</p>
+        <p role="status">{error || "Đang tải biểu mẫu…"}</p>
       </fieldset>
     );
   const groups = [
@@ -66,15 +146,14 @@ export function FeatureInputs({
       className="stack"
     >
       <input type="hidden" data-schema-ready="true" />
-      <h3>Đặc trưng bổ sung · NB01</h3>
+      <h3>Thông tin bổ sung</h3>
       <p>
-        Nhập theo nhóm hoặc chọn tệp JSON một dòng có tên cột NB01. Tệp chỉ được
-        đọc trong trình duyệt. Bỏ trống trường chưa biết. Hệ thống bỏ qua các
-        biến lịch sử tính sẵn trong tệp này.
+        Nhập theo nhóm hoặc tải lên một hồ sơ JSON. Bỏ trống thông tin chưa
+        biết. Số tiền trong tệp tính theo nghìn đồng.
       </p>
       <div className="fields">
         <label>
-          Nhập JSON từ NB01
+          Nhập hồ sơ từ tệp
           <input
             type="file"
             accept=".json"
@@ -98,7 +177,7 @@ export function FeatureInputs({
                     "AMT_ANNUITY",
                   ].every((k) => Number.isFinite(row[k]) && row[k] > 0)
                 )
-                  throw Error("Cần một dòng NB01 có đủ bốn số tiền hợp lệ.");
+                  throw Error("Cần một hồ sơ có đủ bốn số tiền hợp lệ.");
                 const updates = [...keys, ...Object.keys(data.base)].map(
                   (k) => {
                     let v = row[k];
@@ -113,7 +192,9 @@ export function FeatureInputs({
                         ? !data.categories[k].includes(v)
                         : !Number.isFinite(v))
                     )
-                      throw Error("Giá trị không hợp lệ ở " + k);
+                      throw Error(
+                        "Giá trị không hợp lệ ở " + (labels[k] || "hồ sơ"),
+                      );
                     return [
                       form.elements.namedItem(
                         data.base[k] || "feature:" + k,
@@ -135,7 +216,7 @@ export function FeatureInputs({
                 set(
                   "Đã nhập " +
                     updates.filter(([, v]) => v !== "").length +
-                    " trường. Chọn nguồn lịch sử bên dưới để bổ sung 72 biến.",
+                    " trường. Chọn nguồn lịch sử bên dưới để bổ sung thông tin.",
                 );
                 block(false);
               } catch (err) {
@@ -150,7 +231,7 @@ export function FeatureInputs({
           Tìm tên trường
           <input
             type="search"
-            placeholder="VD: DAYS_BIRTH"
+            placeholder="VD: Sở hữu nhà đất"
             value={search}
             onChange={(e) => filter(e.target.value)}
           />
@@ -161,7 +242,7 @@ export function FeatureInputs({
         className="stack"
         style={{ background: "#f1f6ff", borderRadius: 14, padding: 16 }}
       >
-        <h3>Lịch sử tín dụng · 72 đặc trưng tự động</h3>
+        <h3>Lịch sử tín dụng</h3>
         <label>
           Nguồn lịch sử
           <select
@@ -170,7 +251,7 @@ export function FeatureInputs({
             onChange={(e) => choose(e.target.value)}
           >
             <option value="unknown">Chưa có thông tin</option>
-            <option value="id">Tra cứu theo SK_ID_CURR</option>
+            <option value="id">Tra cứu theo mã khách hàng</option>
             <option value="raw">Giao dịch gốc của một khách hàng</option>
             <option value="empty">Đã xác nhận chưa có giao dịch</option>
           </select>
@@ -196,18 +277,7 @@ export function FeatureInputs({
               JSON giao dịch gốc
               <input name="rawHistory" type="file" accept=".json" required />
             </label>
-            <details>
-              <summary>Cấu trúc 6 bảng nguồn</summary>
-              <p>
-                Mỗi khóa chứa một mảng giao dịch. Dùng [] nếu bảng không có bản
-                ghi. Tối đa 20.000 dòng, 8 MB.
-              </p>
-              {Object.entries(data.sources).map(([key, fields]) => (
-                <p key={key} style={{ overflowWrap: "anywhere" }}>
-                  <strong>{key}</strong> · {fields}
-                </p>
-              ))}
-            </details>
+            <small>Tệp gồm 6 bảng giao dịch, tối đa 20.000 dòng và 8 MB.</small>
           </>
         )}
         {source === "unknown" && (
@@ -217,9 +287,7 @@ export function FeatureInputs({
       {groups.map((title, i) => {
         const list = keys.filter((k) => group(k) === i);
         const match = (k: string) =>
-          (k + " " + (labels[k] || ""))
-            .toLowerCase()
-            .includes(search.trim().toLowerCase());
+          (labels[k] || "").toLowerCase().includes(search.trim().toLowerCase());
         return (
           <details
             key={title}
@@ -237,8 +305,7 @@ export function FeatureInputs({
                   style={{ minWidth: 0, overflowWrap: "anywhere" }}
                 >
                   <label>
-                    {labels[k] || k}
-                    {labels[k] && <small>{k}</small>}
+                    {labels[k] || "Thông tin bổ sung"}
                     {data.categories[k] ? (
                       <select
                         name={"feature:" + k}
@@ -265,10 +332,6 @@ export function FeatureInputs({
           </details>
         );
       })}
-      <details>
-        <summary>{data.derived.length} biến do hệ thống tính lại</summary>
-        <p>{data.derived.join(" · ")}</p>
-      </details>
     </fieldset>
   );
 }

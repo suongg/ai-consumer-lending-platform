@@ -1,4 +1,5 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Logo, Shell } from "@/components/Shell";
 import { Card } from "@/components/UI";
@@ -7,8 +8,8 @@ import { Directory } from "./Directory";
 import { Profile } from "./Profile";
 import { Dashboard } from "./Dashboard";
 
-const cloud = process.env.NEXT_PUBLIC_LENDING_CLOUD === "1";
 function Login() {
+  const portal = usePathname().split("/")[2] || undefined;
   const [visible, reveal] = useState(false);
   const [error, fail] = useState(""),
     [busy, set] = useState(false);
@@ -25,29 +26,25 @@ function Login() {
           <p>Home Credit · Phân tích và thẩm định hồ sơ</p>
         </div>
         <Card heading="Đăng nhập">
-          <p>
-            {cloud
-              ? "Chọn vai trò và nhập mã truy cập riêng. Dữ liệu Home Credit chỉ dùng cho nghiên cứu."
-              : "Chọn vai trò mô phỏng. Thao tác được lưu trên máy này."}
-          </p>
           <form
             onSubmit={async (e) => {
               e.preventDefault();
               set(true);
-              const role = String(
-                new FormData(e.currentTarget).get("role"),
-              ) as keyof typeof roles;
+              const form = new FormData(e.currentTarget);
+              fail("");
               try {
-                await api("/session", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    role,
-                    access_key: cloud
-                      ? new FormData(e.currentTarget).get("access_key")
-                      : undefined,
-                  }),
-                });
+                const { role } = await api<{ role: keyof typeof roles }>(
+                  "/session",
+                  {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      username: form.get("username"),
+                      password: form.get("password"),
+                      portal,
+                    }),
+                  },
+                );
                 const next =
                   new URLSearchParams(location.search).get("next") || "";
                 location.replace(
@@ -63,31 +60,37 @@ function Login() {
                 );
               } catch (error) {
                 fail(
-                  error instanceof Error &&
-                    error.message.includes("Mã truy cập")
-                    ? error.message
-                    : "Chưa kết nối được API. Khi dịch vụ vừa khởi động, vui lòng thử lại sau một phút.",
+                  error instanceof Error && error.message === "401"
+                    ? "Tên đăng nhập, mật khẩu hoặc đường dẫn đăng nhập chưa đúng."
+                    : error instanceof Error &&
+                        error.message.includes("một phút")
+                      ? error.message
+                      : "Chưa kết nối được API. Khi dịch vụ vừa khởi động, vui lòng thử lại sau một phút.",
                 );
                 set(false);
               }
             }}
           >
-            {!cloud && (
-              <label>
-                Tài khoản mẫu
-                <input readOnly value="demo@lending.example" />
-              </label>
-            )}
             <label>
-              {cloud ? "Mã truy cập" : "Mật khẩu mẫu"}
+              Tên đăng nhập
+              <input
+                name="username"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                maxLength={80}
+              />
+            </label>
+            <label>
+              Mật khẩu
               <div className="demo-pass">
                 <input
                   type={visible ? "text" : "password"}
-                  name="access_key"
+                  name="password"
+                  maxLength={256}
                   required
                   autoComplete="current-password"
-                  defaultValue={cloud ? "" : "demo2026"}
-                  readOnly={!cloud}
                 />
                 <button
                   type="button"
@@ -99,23 +102,10 @@ function Login() {
                 </button>
               </div>
             </label>
-            <label>
-              Vai trò
-              <select name="role">
-                {Object.entries(roles).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-            </label>
+
             <button className="btn primary" disabled={busy}>
-              Vào hệ thống
+              {busy ? "Đang đăng nhập…" : "Vào hệ thống"}
             </button>
-            <a href="/demo/index.html#1">Xem bản mẫu 22 màn hình</a>
-            <a href="/demo/portfolio.html">
-              Tra cứu tệp Home Credit trên thiết bị
-            </a>
             {error && <p role="alert">{error}</p>}
           </form>
         </Card>

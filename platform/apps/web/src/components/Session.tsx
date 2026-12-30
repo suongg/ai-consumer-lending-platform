@@ -16,7 +16,7 @@ export function Session({ children }: { children: ReactNode }) {
     [error, fail] = useState("");
   useEffect(() => {
     let live = true;
-    if (route === "/login") {
+    if (route === "/login" || route.startsWith("/login/")) {
       set(null);
       fail("");
       return;
@@ -35,7 +35,7 @@ export function Session({ children }: { children: ReactNode }) {
       live = false;
     };
   }, [route]);
-  if (route === "/login") return children;
+  if (route === "/login" || route.startsWith("/login/")) return children;
   if (!user)
     return (
       <main>

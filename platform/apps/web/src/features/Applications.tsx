@@ -37,7 +37,7 @@ type RecordData = {
   };
 };
 const reasons: Record<string, string> = {
-  NB04_MMR: "Khuyến nghị theo minimax regret với phân phối kỳ hạn CatBoost.",
+  NB04_MMR: "Phương án được đề xuất sau khi so sánh các kỳ hạn khả thi.",
   TERM_SUPPORT: "Dữ liệu lịch sử chưa đủ hỗ trợ kỳ hạn này.",
   TERM_MASS: "Xác suất kỳ hạn khả thi dưới 80%.",
   TERM_PAYMENT: "Kỳ hạn và khoản trả không phù hợp với các kịch bản lãi suất.",
@@ -124,27 +124,13 @@ export function Applications() {
               (current
                 ? "HC-" +
                   query +
-                  " · 126 biến hồ sơ và 72 biến lịch sử. " +
+                  " · " +
                   (dirty
                     ? "Đã chỉnh sửa, hãy chạy lại khi lưu."
                     : "Đã điền và phân tích. Chưa lưu hồ sơ mới.")
                 : "Đang ghép lịch sử và dự báo…")
             : "Chọn một mã để tự điền và dự báo. Để trống nếu nhập thủ công. Đổi mã sẽ thay thế nội dung đang nhập."}
         </p>
-        {current && (
-          <details>
-            <summary>Xem 198 đặc trưng gốc</summary>
-            <div className="fields">
-              {Object.entries(current.columns).map(([k, v]) => (
-                <div key={k} style={{ overflowWrap: "anywhere" }}>
-                  <small>{k}</small>
-                  <br />
-                  <strong>{v ?? "—"}</strong>
-                </div>
-              ))}
-            </div>
-          </details>
-        )}
       </Card>
       {current?.prediction && !dirty && <Results result={current} />}
       {(!selected || current) && (
@@ -156,9 +142,8 @@ export function Applications() {
           }
         >
           <p>
-            Dùng mã ẩn danh và nhập số tiền bằng VND. Tệp JSON NB01 giữ đơn vị
-            gốc. Hệ thống quy đổi mỗi đơn vị thành 1.000 ₫ để mô phỏng. CatBoost
-            ước tính kỳ hạn từ số tiền đề nghị và khoản trả tháng.
+            Nhập số tiền bằng VND. Hệ thống ước tính kỳ hạn từ số tiền đề nghị
+            và khoản trả hằng tháng.
           </p>
           <form
             key={current?.sk ?? "manual"}
@@ -175,9 +160,7 @@ export function Applications() {
               e.preventDefault();
               if (busy) return;
               if (!e.currentTarget.querySelector("[data-schema-ready]")) {
-                fail(
-                  "Chưa tải được danh sách đặc trưng NB01. Vui lòng thử lại.",
-                );
+                fail("Chưa tải được biểu mẫu. Vui lòng thử lại.");
                 return;
               }
               const values = new FormData(e.currentTarget);
@@ -266,7 +249,7 @@ export function Applications() {
               <div className="fields">
                 {[1, 2, 3].map((i) => (
                   <label key={i}>
-                    EXT_SOURCE_{i} (0–1)
+                    Điểm tín dụng nguồn {i} (0–1)
                     <input
                       disabled={busy}
                       type="number"
@@ -285,10 +268,7 @@ export function Applications() {
               initial={current?.columns}
               sk={current?.sk}
             />
-            <Note heading="Chỉ dùng để nghiên cứu">
-              LightGBM sử dụng các trường đã nhập và để thiếu các trường còn
-              lại. Chưa kiểm định độ chính xác trên biểu mẫu rút gọn.
-            </Note>
+
             {error && <p role="alert">{error}</p>}
             <button className="btn primary" disabled={busy}>
               {busy ? "Đang phân tích…" : "Lưu và dự báo"}
@@ -318,7 +298,7 @@ function Results({ result }: { result: RecordData }) {
                     : "—",
                   "Xác suất kỳ hạn khả thi",
                   p.term ? pct(p.term.feasible_probability_mass) : "—",
-                  "PD ước tính",
+                  "Xác suất vỡ nợ",
                   pct(p.pd),
                   "Khuyến nghị",
                   label(p.action),
@@ -330,15 +310,13 @@ function Results({ result }: { result: RecordData }) {
                   (
                     {
                       RAW_CUSTOMER: "Giao dịch từ tệp",
-                      RAW_NB01: "CSV gốc NB01",
-                      NB01_SNAPSHOT: "Bảng kết quả NB01",
+                      RAW_NB01: "Lịch sử giao dịch",
+                      NB01_SNAPSHOT: "Lịch sử đã tổng hợp",
                       NO_HISTORY: "Chưa có giao dịch",
                       UNKNOWN: "Chưa có thông tin",
                     } as Record<string, string>
                   )[p.history_source || ""] || "Phiên bản trước",
-                  "Nhóm có dữ liệu",
-                  p.history_groups?.join(", ") || "—",
-                  "Đặc trưng có giá trị",
+                  "Thông tin đã có",
                   p.features + " / " + p.total,
                 ]}
               />
@@ -351,18 +329,17 @@ function Results({ result }: { result: RecordData }) {
                 p.action === "REVIEW"
                   ? "Cần thẩm định thủ công"
                   : p.term
-                    ? "CatBoost NB02B · LightGBM NB02"
+                    ? "Kết quả ước tính"
                     : "Kỳ hạn nhập tay"
               }
             >
-              {reasons[p.reason]} Kỳ hạn là ước tính. Không sử dụng làm quyết
-              định tín dụng.
+              {reasons[p.reason]} Cần thẩm định trước khi phê duyệt.
             </Note>
           </Card>
           {p.alternatives.length > 0 && (
-            <Card heading="So sánh phương án · NB04 điều chỉnh">
+            <Card heading="So sánh phương án">
               <Table
-                cols={["Tỷ lệ", "Số tiền", "Regret tối đa", "Độ phủ"]}
+                cols={["Tỷ lệ", "Số tiền", "Tổn thất cơ hội tối đa", "Độ phủ"]}
                 items={p.alternatives.map((x) => [
                   x.percent + "%",
                   money((result.inputs.credit * x.percent) / 100),

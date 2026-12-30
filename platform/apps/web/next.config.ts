@@ -2,10 +2,22 @@ const origin = process.env.LENDING_API_ORIGIN;
 if (process.env.VERCEL && (!origin || new URL(origin).protocol !== "https:"))
   throw new Error("HTTPS API origin required");
 export default {
-  env: {
-    NEXT_PUBLIC_LENDING_CLOUD: process.env.VERCEL
-      ? "1"
-      : process.env.NEXT_PUBLIC_LENDING_CLOUD || "0",
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "same-origin" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
+    ];
+  },
+  async redirects() {
+    return [
+      { source: "/demo/:path*", destination: "/login", permanent: false },
+    ];
   },
   devIndicators: false,
   async rewrites() {

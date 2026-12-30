@@ -1,6 +1,12 @@
 import screens from "@/config/screens.json";
 export type Screen = keyof typeof screens;
 export type User = { role: keyof typeof roles; display_name: string };
+export const portals = {
+  OFFICER: "nhan-vien",
+  MANAGER: "quan-ly",
+  EXECUTIVE: "lanh-dao",
+  ADMIN: "quan-tri",
+};
 export const roles = {
   OFFICER: "Nhân viên tín dụng",
   MANAGER: "Quản lý",

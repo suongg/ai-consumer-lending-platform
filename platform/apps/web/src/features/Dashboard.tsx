@@ -49,7 +49,7 @@ function Reports({ n }: { n: number }) {
         heading={
           n === 16 || n === 19
             ? "Danh mục hồ sơ Home Credit và hồ sơ mới"
-            : "Nguồn NB06 · Nhập ngày " +
+            : "Cập nhật ngày " +
               new Date(r.imported_at).toLocaleDateString("vi-VN")
         }
       >
@@ -268,7 +268,7 @@ function History({ n, sk }: Page) {
             <p>
               {error ||
                 (data
-                  ? "Không có hồ sơ tương ứng trong NB01."
+                  ? "Không có hồ sơ tương ứng trong dữ liệu lịch sử."
                   : "Đang tải lịch sử…")}
             </p>
           )}
@@ -292,7 +292,7 @@ function History({ n, sk }: Page) {
         }
       >
         <p>
-          Nguồn · NB01, dữ liệu lịch sử tại thời điểm lập hồ sơ. Các khoản vay
+          Dữ liệu lịch sử tại thời điểm lập hồ sơ. Các khoản vay
           mới trong ứng dụng chưa được giải ngân.
         </p>
         <div className="filters search">

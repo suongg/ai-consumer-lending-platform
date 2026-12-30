@@ -18,7 +18,7 @@
 
 Giữ 7 ZIP results tại thư mục cha của platform. Trình nạp giải nén các bảng cần dùng vào thư mục tạm, ghi SHA-256 từng thành phần và đối chiếu theo SK_ID_CURR cùng tập dev/test. Dữ liệu được ghi trong một giao dịch. Nạp lại cùng bộ tệp không ghi trùng. Bộ khác cần database riêng. Không chạy notebook hoặc giải tuần tự model.
 
-Dùng Python 3.11 trở lên. Sau khi cấu hình .env và nâng cấp schema như bên dưới, chạy trình nạp trước khi khởi động ứng dụng hoặc chạy kiểm thử nghiệp vụ. Chỉ chạy trên máy local. Người dùng có thể tự chọn vai trò, phiên cookie kéo dài tám giờ. Không nhập thông tin cá nhân hoặc mở dịch vụ ra mạng công cộng.
+Dùng Python 3.11 trở lên. Sau khi cấu hình .env và nâng cấp schema như bên dưới, chạy trình nạp trước khi khởi động ứng dụng hoặc chạy kiểm thử nghiệp vụ. Chỉ chạy trên máy local. Đăng nhập bằng tài khoản riêng trong data/local-accounts.txt, phiên cookie kéo dài tám giờ. Không nhập thông tin cá nhân hoặc mở dịch vụ ra mạng công cộng.
 
 Các URL hồ sơ dùng SK_ID_CURR. Gửi POST /api/v1/cases/{sk}/commands với If-Match là revision hiện tại và Idempotency-Key là UUID. GET /api/v1/cases/{sk} trả về allowed_actions. Lệnh ghi cùng lúc trạng thái, nhật ký và outbox. Chưa có dịch vụ phát sự kiện. Xem [OpenAPI](http://127.0.0.1:8000/docs) để tra cứu hợp đồng đang chạy.
 
@@ -51,6 +51,7 @@ Nếu chưa có .env, sao chép .env.example thành .env và đặt POSTGRES_PAS
 docker compose --env-file .env -f infra/compose.yaml up -d db
 ./.venv/Scripts/alembic.exe -c db/alembic.ini upgrade head
 ./.venv/Scripts/python.exe -m backend.import_replay
+./.venv/Scripts/python.exe -m backend.accounts
 ./.venv/Scripts/python.exe -m backend.export_model
 ./.venv/Scripts/python.exe -m backend.import_history --raw ../home-credit-default-risk.zip
 ./.venv/Scripts/python.exe -m backend.import_applications --raw ../home-credit-default-risk.zip
@@ -71,7 +72,7 @@ Model cuối được áp dụng cho cả Dev và Test. Kết quả Dev có th�
 Cập nhật PostgreSQL từ thư mục platform bằng `./.venv/Scripts/python.exe -m alembic -c db/alembic.ini upgrade head` trước khi chạy API. Phiên bản 0004 cấp mã luồng cho cả hồ sơ AI đã lưu trước đây.
 
 1. Nhân viên tín dụng mở hồ sơ có sẵn hoặc chọn **Tạo hồ sơ vay**, nhập mã ẩn danh và **Lưu và dự báo**. Chọn phương án rồi **Gửi thẩm định**.
-2. Đổi vai trò sang quản lý, tìm mã hồ sơ trong hàng đợi và chọn **Nhận duyệt**. Quản lý có thể duyệt, trả về để bổ sung hoặc từ chối.
+2. Đăng nhập bằng tài khoản quản lý, tìm mã hồ sơ trong hàng đợi và chọn **Nhận duyệt**. Quản lý có thể duyệt, trả về để bổ sung hoặc từ chối.
 3. Nhân viên tín dụng mở hồ sơ đã duyệt, tư vấn và ghi nhận trình bày. Lưu phản hồi đồng ý, từ chối hoặc cân nhắc thêm. Có thể cập nhật phản hồi sau khi khách hàng cân nhắc.
 
 Giao diện dùng quy ước mô phỏng 1 HC_UNIT = 1.000 VND. Nhập và duyệt bằng VND. API, PostgreSQL, JSON NB01 và mô hình giữ thang đo gốc. Các khoản tiền hiển thị làm tròn đến đồng. Khoản trả khi điều chỉnh vốn được ước tính theo tỷ lệ vốn. Phản hồi đồng ý chỉ ghi nhận trong mô phỏng, không giải ngân.

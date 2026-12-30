@@ -4,6 +4,6 @@ audit-output
 demo-output
 test-results
 playwright-report
-public/demo/.vercel
+public/demo
 *.tsbuildinfo
 .env*

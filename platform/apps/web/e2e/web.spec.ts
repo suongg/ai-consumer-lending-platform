@@ -1,8 +1,21 @@
+import { readFileSync } from "node:fs";
+function credentials(group: string) {
+  const row = readFileSync("../../data/local-accounts.txt", "utf8")
+    .trim()
+    .split(/\r?\n/)
+    .find((x) => x.startsWith(group + " "));
+  if (!row) throw Error("Missing account");
+  const [, username, password] = row.split(" ");
+  return { username, password };
+}
 import { expect, test } from "@playwright/test";
 import screens from "../src/config/screens.json";
 
 test("Tìm và so sánh kết quả E8", async ({ page }) => {
   await page.goto("/login");
+  const account = credentials("OFFICER");
+  await page.fill("[name=username]", account.username);
+  await page.fill("[name=password]", account.password);
   await page.getByRole("button", { name: "Vào hệ thống" }).click();
   await page.getByPlaceholder("Mã khách hàng hoặc hồ sơ").fill("100992");
   await page
@@ -42,7 +55,9 @@ for (const [role, ids] of [
         errors.push(r.url());
     });
     expect(
-      (await page.request.post("/api/v1/session", { data: { role } })).ok(),
+      (
+        await page.request.post("/api/v1/session", { data: credentials(role) })
+      ).ok(),
     ).toBeTruthy();
     for (const i of ids) {
       const s = Object.values(screens)[i - 1];
@@ -68,7 +83,7 @@ for (const [role, ids] of [
 }
 test("Tra cứu trên điện thoại", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.request.post("/api/v1/session", { data: { role: "OFFICER" } });
+  await page.request.post("/api/v1/session", { data: credentials("OFFICER") });
   for (const path of [
     "/cases",
     "/cases/100992/analysis",
@@ -85,7 +100,7 @@ test("Tra cứu trên điện thoại", async ({ page }) => {
 });
 
 test("Form NB01 nhập đủ cột và bỏ qua nhãn đích", async ({ page }) => {
-  await page.request.post("/api/v1/session", { data: { role: "OFFICER" } });
+  await page.request.post("/api/v1/session", { data: credentials("OFFICER") });
   await page.goto("/customers");
   await page.getByText("Tạo hồ sơ vay", { exact: true }).click();
   await expect(page.locator("[name^='feature:']")).toHaveCount(111, {
@@ -133,7 +148,7 @@ test("Form NB01 nhập đủ cột và bỏ qua nhãn đích", async ({ page }) 
 });
 
 test("SK_ID_CURR tự điền hồ sơ và dự báo mà không lưu", async ({ page }) => {
-  await page.request.post("/api/v1/session", { data: { role: "OFFICER" } });
+  await page.request.post("/api/v1/session", { data: credentials("OFFICER") });
   let writes = 0;
   page.on("request", (req) => {
     if (req.method() === "POST" && req.url().includes("/applications"))
@@ -166,7 +181,7 @@ test("SK_ID_CURR tự điền hồ sơ và dự báo mà không lưu", async ({ 
 });
 
 test("Chuyển mức cấp từ phân tích sang so sánh", async ({ page }) => {
-  await page.request.post("/api/v1/session", { data: { role: "OFFICER" } });
+  await page.request.post("/api/v1/session", { data: credentials("OFFICER") });
   await page.goto("/cases/100992/analysis");
   await page.getByRole("button", { name: "80%", exact: true }).click();
   await page.getByRole("link", { name: "So sánh mức này" }).click();
@@ -177,7 +192,7 @@ test("Chuyển mức cấp từ phân tích sang so sánh", async ({ page }) => 
   await page.request.delete("/api/v1/session");
 });
 test("Khoản vay mẫu và báo cáo lũy kế", async ({ page }) => {
-  await page.request.post("/api/v1/session", { data: { role: "MANAGER" } });
+  await page.request.post("/api/v1/session", { data: credentials("MANAGER") });
   await page.goto("/loans");
   await page.getByPlaceholder("Nhập mã 6 chữ số").fill("100992");
   await expect(page.getByText("1.442.385.000 ₫", { exact: true })).toBeVisible({
@@ -195,7 +210,7 @@ test("Khoản vay mẫu và báo cáo lũy kế", async ({ page }) => {
 });
 
 test("Thông tin khách hàng lấy từ danh mục gốc", async ({ page }) => {
-  await page.request.post("/api/v1/session", { data: { role: "OFFICER" } });
+  await page.request.post("/api/v1/session", { data: credentials("OFFICER") });
   await page.goto("/customers/100992");
   await expect(page.getByText("135.000.000 ₫", { exact: true })).toBeVisible();
   await expect(page.getByText("180.000.000 ₫", { exact: true })).toBeVisible();

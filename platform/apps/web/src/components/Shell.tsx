@@ -40,7 +40,7 @@ export function Logo() {
   );
 }
 import { useUser } from "./Session";
-import { api } from "@/lib/api/client";
+import { api, portals } from "@/lib/api/client";
 export function Stats({ values }: { values: string[][] }) {
   const icons: Glyph[] = ["Layers", "Wallet", "ChartNoAxesCombined", "Clock"];
   return (
@@ -102,28 +102,15 @@ export function Shell({
               {l}
             </Link>
           ))}
-          <a
-            href={
-              "/demo/index.html#" +
-              ({ 8: "queue", 16: "overview", 17: "report" }[n] ?? n)
-            }
-            target="_blank"
-            rel="noopener"
-          >
-            <Icon name="Layers" />
-            Bản mẫu
-          </a>
+
           <button
             onClick={async () => {
               await api("/session", { method: "DELETE" });
-              location.replace(
-                "/login" +
-                  (sk ? "?next=" + encodeURIComponent(location.pathname) : ""),
-              );
+              location.replace("/login/" + portals[u.role]);
             }}
           >
             <Icon name="UserRound" />
-            Đổi vai trò
+            Đăng xuất
           </button>
         </nav>
       )}
@@ -140,9 +127,7 @@ export function Shell({
                     ? "Báo cáo quản trị"
                     : "Chi nhánh Quận 1"}
             </strong>
-            <span className="demo" title="1 đơn vị dữ liệu gốc = 1.000 VND">
-              Mô phỏng
-            </span>
+
             <span className="date">
               {n === 11
                 ? "Báo giá minh họa"
@@ -230,9 +215,6 @@ export function Shell({
           </div>
         </header>
         {children}
-        <p className="note">
-          Kết quả nghiên cứu đã lưu · Không dùng để cấp tín dụng thực tế.
-        </p>
       </main>
     </>
   );
