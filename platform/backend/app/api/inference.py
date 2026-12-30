@@ -9,6 +9,8 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
+from packages.lending_engine.features.contract import BASE, DERIVED, prepare
+from packages.lending_engine.inference import bundle as risk_bundle
 from packages.lending_engine.inference import score
 
 from .replay import allow, me, one, rows, transaction
@@ -27,10 +29,24 @@ class Application(BaseModel):
     income: Amount
     goods: Amount
     payment: Amount
-    periods: int = Field(ge=1, le=480)
+    features: dict[str, float | str | None] = Field(
+        default_factory=dict, max_length=198
+    )
     ext1: Index | None = None
     ext2: Index | None = None
     ext3: Index | None = None
+
+
+@router.get("/schema")
+def schema(user=Actor):
+    allow(user, "OFFICER", "MANAGER")
+    data, _, _ = risk_bundle()
+    return {
+        "columns": data["cols"],
+        "categories": data["cats"],
+        "base": BASE,
+        "derived": sorted(DERIVED),
+    }
 
 
 @router.get("")
@@ -81,6 +97,11 @@ def create(
             raise HTTPException(409, "Mã giao dịch đã được dùng cho dữ liệu khác.")
         return json.loads(prior.result_ref)
     try:
+        data, _, _ = risk_bundle()
+        try:
+            prepare(payload, data)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
         prediction = score(payload)
     except (OSError, ValueError, KeyError, RuntimeError) as exc:
         raise HTTPException(
@@ -92,7 +113,7 @@ def create(
     if not customer:
         raise HTTPException(409, "Mã khách hàng đã tồn tại. Vui lòng dùng mã khác.")
     bundle = run(
-        """INSERT INTO bundle(manifest_uri,digest,status) VALUES ('NB02-NB04/fixed-term/v1',:sha,'INFERENCE')
+        """INSERT INTO bundle(manifest_uri,digest,status) VALUES ('NB02-NB02B-NB04/v2',:sha,'INFERENCE')
         ON CONFLICT(digest) DO UPDATE SET digest=EXCLUDED.digest RETURNING id""",
         sha=prediction["digest"],
     ).scalar_one()

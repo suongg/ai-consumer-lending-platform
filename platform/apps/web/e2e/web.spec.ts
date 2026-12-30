@@ -70,3 +70,54 @@ test("Tra cứu trên điện thoại", async ({ page }) => {
   }
   await page.request.delete("/api/v1/session");
 });
+
+test("Form NB01 nhập đủ cột và bỏ qua nhãn đích", async ({ page }) => {
+  await page.request.post("/api/v1/session", { data: { role: "OFFICER" } });
+  await page.goto("/customers");
+  await page.getByText("Hồ sơ mới · AI", { exact: true }).click();
+  await page.getByText("+ Tạo hồ sơ mới", { exact: true }).click();
+  await expect(page.locator("[name^='feature:']")).toHaveCount(183, {
+    timeout: 20000,
+  });
+  await expect(page.locator("[name=periods]")).toHaveCount(0);
+  await page.locator("[name=reference]").fill("CHECK-JSON");
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "input.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        JSON.stringify({
+          AMT_CREDIT: 450000,
+          AMT_INCOME_TOTAL: 180000,
+          AMT_GOODS_PRICE: 450000,
+          AMT_ANNUITY: 22500,
+          FLAG_OWN_CAR: "Y",
+          DAYS_BIRTH: -13000,
+          TARGET: 1,
+          PTI: 99,
+          EXT_SOURCE_2: 0.532341,
+        }),
+      ),
+    });
+  await expect(page.locator("[name=credit]")).toHaveValue("450000");
+  await expect(page.locator('[name="feature:FLAG_OWN_CAR"]')).toHaveValue("Y");
+  await expect(page.locator('[name="feature:DAYS_BIRTH"]')).toHaveValue(
+    "-13000",
+  );
+  await expect(page.locator('[name="ext2"]')).toHaveValue("0.532341");
+  await expect(
+    page.locator('[name="feature:PTI"],[name="feature:TARGET"]'),
+  ).toHaveCount(0);
+  for (const width of [360, 768, 1440]) {
+    await page.setViewportSize({ width, height: 860 });
+    await page
+      .locator("summary")
+      .filter({ hasText: "Lịch sử tín dụng" })
+      .click();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  await page.request.delete("/api/v1/session");
+});

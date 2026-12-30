@@ -96,7 +96,6 @@ class TestReplay(unittest.TestCase):
                         "credit": 450000,
                         "income": 180000,
                         "payment": 22500,
-                        "periods": 24,
                         "goods": 450000,
                     }
                     headers = {"Idempotency-Key": str(uuid4())}
@@ -108,6 +107,8 @@ class TestReplay(unittest.TestCase):
                     self.assertEqual(r.status_code, 201, r.text)
                     prediction = r.json()["prediction"]
                     self.assertAlmostEqual(prediction["pd"], 0.11607699, places=6)
+                    self.assertGreater(prediction["term"]["term_point"], 0)
+                    self.assertEqual(prediction["total"], 198)
                     self.assertEqual(prediction["scenarios"], 87)
                     self.assertEqual(submit().json(), r.json())
                     self.assertIn(

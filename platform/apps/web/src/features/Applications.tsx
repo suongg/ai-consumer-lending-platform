@@ -1,3 +1,4 @@
+import { FeatureInputs } from "./FeatureInputs";
 import { useState, useRef } from "react";
 import { api, label, fmt, pct } from "@/lib/api/client";
 import { useData } from "@/lib/api/useData";
@@ -9,6 +10,13 @@ type RecordData = {
   inputs: Record<string, number>;
   prediction: {
     pd: number;
+    term?: {
+      term_point: number;
+      term_lower: number;
+      term_upper: number;
+      feasible_probability_mass: number;
+      term_support_ok: boolean;
+    };
     features: number;
     total: number;
     scenarios: number;
@@ -19,6 +27,9 @@ type RecordData = {
   };
 };
 const reasons: Record<string, string> = {
+  NB04_MMR: "Khuyến nghị theo minimax regret với phân phối kỳ hạn CatBoost.",
+  TERM_SUPPORT: "Dữ liệu lịch sử chưa đủ hỗ trợ kỳ hạn này.",
+  TERM_MASS: "Xác suất kỳ hạn khả thi dưới 80%.",
   TERM_PAYMENT: "Kỳ hạn và khoản trả không phù hợp với các kịch bản lãi suất.",
   OUTSIDE_SUPPORT: "Hồ sơ nằm ngoài vùng dữ liệu Dev có đủ mẫu so sánh.",
   PRICING_SUPPORT: "Không đủ dữ liệu khi thay đổi giá khoản vay.",
@@ -30,7 +41,6 @@ const fields = [
   ["income", "Thu nhập năm"],
   ["goods", "Giá trị hàng hóa"],
   ["payment", "Khoản trả mỗi tháng"],
-  ["periods", "Kỳ hạn (tháng)"],
 ];
 export function Applications() {
   const officer = useUser().role === "OFFICER";
@@ -67,20 +77,35 @@ export function Applications() {
         <Card heading="Dự báo rủi ro và khuyến nghị khoản vay">
           <p>
             Nhập mã ẩn danh và số tiền theo đơn vị Home Credit (HC_UNIT). Không
-            dùng tên thật, CCCD hay số tiền VND.
+            dùng tên thật, CCCD hay số tiền VND. CatBoost tự dự báo kỳ hạn từ số
+            tiền đề nghị và khoản trả tháng.
           </p>
           <form
             onChange={() => (key.current = "")}
             onSubmit={async (e) => {
               e.preventDefault();
               if (busy) return;
+              if (!e.currentTarget.querySelector("[data-schema-ready]")) {
+                fail(
+                  "Chưa tải được danh sách đặc trưng NB01. Vui lòng thử lại.",
+                );
+                return;
+              }
               const values = new FormData(e.currentTarget);
-              const body = Object.fromEntries(
-                [...values].map(([k, x]) => [
-                  k,
-                  k === "reference" ? x : x === "" ? null : Number(x),
-                ]),
-              );
+              const body: Record<string, unknown> = {};
+              const features: Record<string, string | number> = {};
+              for (const [k, x] of values) {
+                if (k.startsWith("feature:")) {
+                  if (x !== "")
+                    features[k.slice(8)] =
+                      e.currentTarget.elements.namedItem(k) instanceof
+                      HTMLSelectElement
+                        ? String(x)
+                        : Number(x);
+                } else
+                  body[k] = k === "reference" ? x : x === "" ? null : Number(x);
+              }
+              body.features = features;
               set(true);
               fail("");
               key.current ||= crypto.randomUUID();
@@ -125,9 +150,9 @@ export function Applications() {
                     type="number"
                     name={k}
                     required
-                    min={k === "periods" ? 1 : 0.01}
-                    step={k === "periods" ? 1 : 0.01}
-                    max={k === "periods" ? 480 : 1e12}
+                    min={0.01}
+                    step="any"
+                    max={1e12}
                   />
                 </label>
               ))}
@@ -150,6 +175,7 @@ export function Applications() {
                 ))}
               </div>
             </details>
+            <FeatureInputs busy={busy} />
             <Note heading="Chỉ dùng để nghiên cứu">
               LightGBM sử dụng các trường đã nhập và để thiếu các trường còn
               lại. Chưa kiểm định độ chính xác trên biểu mẫu rút gọn.
@@ -197,6 +223,14 @@ export function Applications() {
             <div className="fields">
               <Info
                 list={[
+                  "Kỳ hạn ước tính",
+                  fmt(p.term?.term_point ?? result.inputs.periods) + " tháng",
+                  "Khoảng dự báo 90%",
+                  p.term
+                    ? p.term.term_lower + " – " + p.term.term_upper + " tháng"
+                    : "—",
+                  "Xác suất kỳ hạn khả thi",
+                  p.term ? pct(p.term.feasible_probability_mass) : "—",
                   "PD ước tính",
                   pct(p.pd),
                   "Khuyến nghị",
@@ -217,11 +251,13 @@ export function Applications() {
               heading={
                 p.action === "REVIEW"
                   ? "Cần thẩm định thủ công"
-                  : "Khuyến nghị thử nghiệm · Kỳ hạn cố định"
+                  : p.term
+                    ? "CatBoost NB02B · LightGBM NB02"
+                    : "Kỳ hạn nhập tay"
               }
             >
-              {reasons[p.reason]} Mô hình thiếu nhiều đặc trưng so với tập huấn
-              luyện. Không sử dụng làm quyết định tín dụng.
+              {reasons[p.reason]} Kỳ hạn là ước tính. Không sử dụng làm quyết
+              định tín dụng.
             </Note>
           </Card>
           {p.alternatives.length > 0 && (

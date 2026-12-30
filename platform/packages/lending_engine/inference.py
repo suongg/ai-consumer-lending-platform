@@ -1,4 +1,4 @@
-"""NB02 scoring and NB04 minimax adapted to a supplied, fixed contractual term."""
+"""NB02 + NB02B inference and the primary NB04 grid."""
 
 import hashlib
 import json
@@ -8,8 +8,10 @@ from threading import Lock
 
 import lightgbm as lgb
 import numpy as np
-from scipy.optimize import brentq
 from scipy.special import expit, logit
+
+from .features.contract import matrix
+from .terms import term_model
 
 RATIOS = np.array([0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
 LOCK = Lock()
@@ -48,30 +50,12 @@ def factor(n, annual):
 
 def score(app):
     data, model, digest = bundle()
-    c, a, income, goods, n = [
-        app[k] for k in ("credit", "payment", "income", "goods", "periods")
-    ]
-    ext = [app[k] for k in ("ext1", "ext2", "ext3") if app.get(k) is not None]
-    fields = {
-        "AMT_INCOME_TOTAL": income,
-        "AMT_GOODS_PRICE": goods,
-        "ANNUITY_CREDIT_RATIO": a / c,
-        "EXT_SOURCE_COUNT": len(ext),
-        "EXT_MEAN": np.mean(ext) if ext else None,
-    }
-    for i in (1, 2, 3):
-        fields[f"EXT_SOURCE_{i}"] = app.get(f"ext{i}")
-    rows = []
-    for s in RATIOS:
-        fields.update(
-            AMT_CREDIT=c * s,
-            AMT_ANNUITY=a * s,
-            PTI=a * s / income,
-            CREDIT_INCOME_RATIO=c * s / income,
-            CREDIT_GOODS_RATIO=c * s / goods,
-        )
-        rows.append([fields.get(k) for k in data["cols"]])
-    X = np.asarray(rows, dtype=float)
+    c, a, income, goods = [app[k] for k in ("credit", "payment", "income", "goods")]
+    terms = term_model()
+    summary, weights = terms.estimate(c, a)
+    n = summary["term_point"]
+    digest = hashlib.sha256((digest + terms.digest + "nb04-v2").encode()).hexdigest()
+    X = matrix(app, data, RATIOS)
     with LOCK:
         raw = model.predict(X, num_threads=1)
     cal = data["cal"]
@@ -81,6 +65,7 @@ def score(app):
         raise ValueError("Invalid prediction")
     result = {
         "pd": p,
+        "term": summary,
         "features": int(np.isfinite(X[-1]).sum()),
         "total": len(data["cols"]),
         "digest": digest,
@@ -90,26 +75,37 @@ def score(app):
         "alternatives": [],
         "reason": "OUTSIDE_SUPPORT",
     }
+    if not summary["nb03_eligible"]:
+        return {
+            **result,
+            "reason": "TERM_SUPPORT" if not summary["term_support_ok"] else "TERM_MASS",
+        }
     stats = data["stats"]["True"]
     principal = c * RATIOS
     base = a * RATIOS
     allowed = support(stats, principal, base, income, goods)
     if not allowed[-1]:
         return result
-    if n * a < c or factor(n, 100) * a > c:
-        return {**result, "reason": "TERM_PAYMENT"}
-    annual = brentq(lambda rate: factor(n, rate) * a - c, 0, 100)
+    low, high = 0.0, a / c
+    for _ in range(48):
+        mid = (low + high) / 2
+        if (a / c) * (-np.expm1(-n * np.log1p(mid)) / mid) > 1:
+            low = mid
+        else:
+            high = mid
+    annual = np.expm1(12 * np.log1p((low + high) / 2)) if n * a / c > 1 + 1e-9 else 0.0
     anchor, pti = data["anchor"]
     utilities = []
     for spec in data["grid"]:
-        # All term sensitivity rows collapse to the known input term.
         shift = float(spec["price_delta"])
-        if annual + shift < 0:
-            return {**result, "reason": "TERM_PAYMENT"}
-        payment = base if not shift else principal / factor(n, annual + shift)
-        valid = support(stats, principal, payment, income, goods)
-        if not valid[-1]:
-            return {**result, "reason": "PRICING_SUPPORT"}
+        payment = base.copy()
+        valid = allowed.copy()
+        if shift:
+            if annual + shift < 0:
+                valid[:-1] = False
+            else:
+                payment[:-1] = principal[:-1] / factor(n, annual + shift)
+                valid &= support(stats, principal, payment, income, goods)
         beta = float(spec["beta"] or 0)
         if spec["model"] == "L1":
             risk = expit(logit(p) + beta * np.log(RATIOS))
@@ -123,7 +119,13 @@ def score(app):
             risk = probs
         else:
             raise ValueError("Unknown scenario")
-        pv = payment * factor(n, float(spec["funding"]))
+        kind = spec["term"]
+        funding = float(spec["funding"])
+        if kind in weights:
+            w = weights[kind]
+            pv = payment * np.average(factor(terms.terms, funding), weights=w)
+        else:
+            pv = payment * factor(summary["term_" + kind], funding)
         cost = (
             float(spec["fixed_share"]) * c + float(spec["variable_share"]) * principal
         )
@@ -152,5 +154,5 @@ def score(app):
         ),
         "recommended": round(c * best / 100, 4),
         "alternatives": alternatives,
-        "reason": "FIXED_TERM_MMR",
+        "reason": "NB04_MMR",
     }

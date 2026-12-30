@@ -103,6 +103,10 @@ def export(folder):
         if len(values) >= 30:
             stats[str(flag)] = support_stats(values)
     assert stats and anchor[0]
+    from backend.export_terms import export_terms
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    export_terms(folder, db, OUT)
     db.close()
     bundle = {
         "cal": cal,
