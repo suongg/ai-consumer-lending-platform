@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import os
+import secrets
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID, uuid4
@@ -37,6 +39,7 @@ def rows(db, sql, **values):
 
 class Login(BaseModel):
     role: Role
+    access_key: str = Field(default="", max_length=128, repr=False)
 
 
 @router.post("/session")
@@ -46,6 +49,17 @@ def login(
     db=Depends(transaction, scope="function"),
     hc: UUID | None = Cookie(None),
 ):
+    cloud = os.getenv("LENDING_CLOUD") == "1" or bool(os.getenv("RENDER"))
+    if cloud:
+        expected = os.getenv("LENDING_" + body.role + "_SHA256", "")
+        if (
+            not expected
+            or not body.access_key
+            or not secrets.compare_digest(
+                hashlib.sha256(body.access_key.encode()).hexdigest(), expected
+            )
+        ):
+            raise HTTPException(403, "Mã truy cập hoặc vai trò không đúng.")
     session = one(
         db,
         """INSERT INTO web_session(staff_id,branch_id)
@@ -62,7 +76,12 @@ def login(
         {"old": hc},
     )
     response.set_cookie(
-        "hc", str(session.token), httponly=True, samesite="strict", max_age=28800
+        "hc",
+        str(session.token),
+        httponly=True,
+        secure=cloud,
+        samesite="strict",
+        max_age=28800,
     )
     return {"role": body.role}
 
